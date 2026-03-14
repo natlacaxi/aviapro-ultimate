@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AVIAPRO — Airbus vs Boeing Intelligence Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Barlow:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300&family=Barlow+Condensed:wght@200;300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   TOKENS & RESET
+═══════════════════════════════════════════ */
+:root{
+  --ab:#0080c8;--ab2:#00b8ff;--ab3:#60d8ff;
+  --bo:#d44818;--bo2:#ff6a28;--bo3:#ffaa60;
+  --bg:#03070e;--bg2:#060d1a;--bg3:#081220;
+  --card:#07101e;--card2:#091524;
+  --bdr:#0b1c32;--bdr2:#102240;
+  --txt:#cce4f8;--muted:#3d6480;--muted2:#5a88a8;
+  --gold:#c8a040;--gold2:#f0c860;
+  --grn:#28c858;--red:#e03838;
+  --nav-h:62px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:'Barlow',sans-serif;background:var(--bg);color:var(--txt);overflow-x:hidden;cursor:none;min-height:100vh;}
+
+/* ═══════════════════════════════════════════
+   CURSOR
+═══════════════════════════════════════════ */
+#cur{position:fixed;width:7px;height:7px;background:var(--ab2);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:width .2s,height .2s,background .2s;}
+#cur2{position:fixed;width:24px;height:24px;border:1px solid rgba(0,184,255,.3);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:all .08s linear;}
+body:has(a:hover,button:hover,.clickable:hover) #cur{width:14px;height:14px;background:var(--gold2);mix-blend-mode:screen;}
+body:has(a:hover,button:hover,.clickable:hover) #cur2{width:40px;height:40px;border-color:rgba(240,200,96,.3);}
+
+/* ═══════════════════════════════════════════
+   BACKGROUND LAYERS
+═══════════════════════════════════════════ */
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+.bg-grid{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(rgba(0,128,200,.028) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(0,128,200,.028) 1px,transparent 1px);
+  background-size:55px 55px;}
+.bg-orbs{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
+.orb{position:absolute;border-radius:50%;filter:blur(80px);animation:orb-drift 18s ease-in-out infinite;}
+.orb1{width:600px;height:600px;background:radial-gradient(circle,rgba(0,128,200,.07) 0%,transparent 70%);top:-10%;left:-10%;animation-delay:0s;}
+.orb2{width:500px;height:500px;background:radial-gradient(circle,rgba(212,72,24,.055) 0%,transparent 70%);bottom:-10%;right:-10%;animation-delay:-9s;}
+.orb3{width:400px;height:400px;background:radial-gradient(circle,rgba(0,184,255,.04) 0%,transparent 70%);top:50%;left:50%;transform:translate(-50%,-50%);animation-delay:-4s;}
+@keyframes orb-drift{0%,100%{transform:translate(0,0) scale(1);}33%{transform:translate(30px,-20px) scale(1.05);}66%{transform:translate(-20px,30px) scale(.97);}}
+.orb3{animation:orb-drift3 22s ease-in-out infinite;}
+@keyframes orb-drift3{0%,100%{transform:translate(-50%,-50%) scale(1);}50%{transform:translate(calc(-50% + 40px),calc(-50% - 30px)) scale(1.1);}}
+
+/* ═══════════════════════════════════════════
+   NAV
+═══════════════════════════════════════════ */
+nav{position:fixed;top:0;left:0;right:0;z-index:500;height:var(--nav-h);
+  display:flex;align-items:center;justify-content:space-between;padding:0 48px;
+  background:rgba(3,7,14,.82);backdrop-filter:blur(24px) saturate(180%);
+  border-bottom:1px solid rgba(0,128,200,.1);}
+.logo{font-family:'Orbitron',monospace;font-size:.82rem;font-weight:900;letter-spacing:5px;
+  background:linear-gradient(90deg,var(--ab2),var(--bo2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  cursor:pointer;user-select:none;}
+.nav-tabs{display:flex;gap:2px;}
+.nav-tab{font-family:'Barlow Condensed',sans-serif;font-size:.74rem;font-weight:700;letter-spacing:2.5px;
+  text-transform:uppercase;padding:8px 18px;background:none;border:none;color:var(--muted2);
+  cursor:pointer;transition:color .25s;position:relative;border-bottom:2px solid transparent;}
+.nav-tab::after{content:'';position:absolute;bottom:-2px;left:0;right:0;height:2px;
+  transform:scaleX(0);transition:transform .3s cubic-bezier(.25,1,.5,1);}
+.nav-tab.ab-tab::after{background:var(--ab2);}
+.nav-tab.bo-tab::after{background:var(--bo2);}
+.nav-tab.cmp-tab::after{background:var(--gold2);}
+.nav-tab.home-tab::after{background:linear-gradient(90deg,var(--ab2),var(--bo2));}
+.nav-tab:hover,.nav-tab.active{color:var(--txt);}
+.nav-tab.active::after{transform:scaleX(1);}
+
+/* ── BACK BUTTON ── */
+#back-btn{
+  display:none;align-items:center;gap:7px;
+  font-family:'Barlow Condensed',sans-serif;font-size:.72rem;font-weight:700;
+  letter-spacing:2px;text-transform:uppercase;
+  color:var(--muted2);background:none;border:none;cursor:pointer;
+  padding:6px 12px 6px 8px;border-radius:4px;
+  transition:all .25s;margin-right:6px;
+  border:1px solid transparent;
+}
+#back-btn:hover{color:var(--txt);background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08);}
+#back-btn.visible{display:flex;}
+#back-btn .back-arrow{
+  width:22px;height:22px;border-radius:50%;
+  background:rgba(0,184,255,.1);border:1px solid rgba(0,184,255,.2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.85rem;transition:all .25s;
+}
+#back-btn:hover .back-arrow{background:rgba(0,184,255,.2);transform:translateX(-2px);}
+#back-btn .back-label{max-width:0;overflow:hidden;white-space:nowrap;opacity:0;transition:all .3s ease;}
+#back-btn:hover .back-label{max-width:120px;opacity:1;}
+
+/* ═══════════════════════════════════════════
+   PAGE SYSTEM — SPA
+═══════════════════════════════════════════ */
+.page{position:absolute;inset:0;z-index:1;padding-top:var(--nav-h);
+  opacity:0;pointer-events:none;
+  transform:translateY(16px);
+  transition:opacity .5s cubic-bezier(.25,1,.5,1),transform .5s cubic-bezier(.25,1,.5,1);}
+.page.active{opacity:1;pointer-events:all;transform:translateY(0);}
+#app{position:relative;min-height:100vh;}
+
+/* ═══════════════════════════════════════════
+   TICKER BAR
+═══════════════════════════════════════════ */
+.ticker{position:fixed;bottom:0;left:0;right:0;z-index:400;height:30px;
+  background:rgba(3,7,14,.9);border-top:1px solid rgba(0,128,200,.08);
+  display:flex;align-items:center;overflow:hidden;}
+.ticker-lbl{font-family:'Barlow Condensed',sans-serif;font-size:.58rem;letter-spacing:4px;
+  color:var(--ab2);padding:0 14px;border-right:1px solid rgba(0,128,200,.15);white-space:nowrap;flex-shrink:0;}
+.ticker-track{display:flex;animation:tick 55s linear infinite;white-space:nowrap;}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.ti{font-family:'Barlow Condensed',sans-serif;font-size:.65rem;letter-spacing:.5px;color:var(--muted);padding:0 28px;}
+.ti b{color:var(--txt);}
+.ti-sep{color:rgba(0,128,200,.25);}
+
+/* ═══════════════════════════════════════════
+   SHARED COMPONENTS
+═══════════════════════════════════════════ */
+.container{max-width:1360px;margin:0 auto;padding:0 48px;}
+.section{padding:60px 0;}
+.sec-eye{font-family:'Barlow Condensed',sans-serif;font-size:.62rem;letter-spacing:5px;
+  text-transform:uppercase;color:var(--ab2);display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.sec-eye::before{content:'';width:22px;height:1px;background:currentColor;flex-shrink:0;}
+.sec-title{font-family:'Orbitron',monospace;font-size:clamp(1.3rem,3vw,2rem);font-weight:700;
+  margin-bottom:32px;line-height:1.2;}
+.sec-title em{font-style:normal;color:var(--ab2);}
+.sec-title .bo-em{color:var(--bo2);}
+
+.card{background:var(--card);border:1px solid var(--bdr);border-radius:10px;}
+.card-glow-ab{box-shadow:0 0 0 1px transparent;transition:box-shadow .35s,border-color .35s,transform .35s;}
+.card-glow-ab:hover{border-color:rgba(0,184,255,.3);box-shadow:0 12px 40px rgba(0,0,0,.5),0 0 0 1px rgba(0,184,255,.08);}
+.card-glow-bo{transition:box-shadow .35s,border-color .35s,transform .35s;}
+.card-glow-bo:hover{border-color:rgba(255,106,40,.3);box-shadow:0 12px 40px rgba(0,0,0,.5),0 0 0 1px rgba(255,106,40,.08);}
+
+/* badges */
+.badge{display:inline-flex;font-family:'Barlow Condensed',sans-serif;font-size:.6rem;letter-spacing:2px;
+  text-transform:uppercase;padding:3px 9px;border-radius:2px;}
+.b-ab{color:var(--ab2);background:rgba(0,128,200,.1);border:1px solid rgba(0,128,200,.25);}
+.b-bo{color:var(--bo2);background:rgba(212,72,24,.1);border:1px solid rgba(212,72,24,.25);}
+.b-gold{color:var(--gold2);background:rgba(200,160,64,.1);border:1px solid rgba(200,160,64,.25);}
+.b-grn{color:var(--grn);background:rgba(40,200,88,.08);border:1px solid rgba(40,200,88,.2);}
+.b-dim{color:var(--muted);background:rgba(61,100,128,.08);border:1px solid rgba(61,100,128,.2);}
+
+/* Reveal on scroll */
+.rv{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .6s ease;}
+.rv.vis{opacity:1;transform:translateY(0);}
+.rv2{opacity:0;transform:translateX(-16px);transition:opacity .6s ease,transform .6s ease;}
+.rv2.vis{opacity:1;transform:translateX(0);}
+
+/* ═══════════════════════════════════════════
+   ① HOME PAGE
+═══════════════════════════════════════════ */
+#p-home{overflow-y:auto;max-height:calc(100vh - var(--nav-h));padding-bottom:30px;}
+
+.home-hero{min-height:calc(100vh - var(--nav-h) - 30px);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;padding:40px 24px;}
+.hero-kicker{font-family:'Barlow Condensed',sans-serif;font-size:.65rem;letter-spacing:6px;
+  color:var(--ab2);text-transform:uppercase;margin-bottom:28px;opacity:.75;}
+.hero-title{font-family:'Orbitron',monospace;font-size:clamp(3rem,10vw,8rem);font-weight:900;line-height:.92;margin-bottom:10px;}
+.ht-ab{background:linear-gradient(140deg,var(--ab),var(--ab2) 50%,var(--ab3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;display:block;
+  animation:title-ab 6s ease-in-out infinite;}
+.ht-vs{font-size:.28em;color:var(--gold);letter-spacing:12px;display:block;margin:.1em 0;opacity:.7;}
+.ht-bo{background:linear-gradient(140deg,var(--bo),var(--bo2) 50%,var(--bo3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;display:block;
+  animation:title-bo 6s ease-in-out infinite .5s;}
+@keyframes title-ab{0%,100%{filter:drop-shadow(0 0 20px rgba(0,184,255,.15))}50%{filter:drop-shadow(0 0 40px rgba(0,184,255,.25))}}
+@keyframes title-bo{0%,100%{filter:drop-shadow(0 0 20px rgba(255,106,40,.12))}50%{filter:drop-shadow(0 0 40px rgba(255,106,40,.2))}}
+.hero-sub{font-family:'Barlow Condensed',sans-serif;font-size:clamp(.9rem,2vw,1.1rem);letter-spacing:5px;
+  color:var(--muted2);text-transform:uppercase;margin-bottom:50px;}
+
+/* stats strip */
+.hero-strip{display:flex;gap:1px;background:rgba(0,128,200,.1);border:1px solid rgba(0,128,200,.12);
+  border-radius:6px;overflow:hidden;margin-bottom:52px;width:100%;max-width:900px;}
+.hs-item{flex:1;padding:18px 24px;background:rgba(3,7,14,.7);text-align:center;transition:background .3s;}
+.hs-item:hover{background:rgba(0,128,200,.05);}
+.hs-item+.hs-item{border-left:1px solid rgba(0,128,200,.08);}
+.hs-num{font-family:'Orbitron',monospace;font-size:1.5rem;font-weight:700;color:var(--ab2);display:block;}
+.hs-lbl{font-family:'Barlow Condensed',sans-serif;font-size:.58rem;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-top:3px;}
+
+/* main nav cards */
+.hero-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;width:100%;max-width:920px;}
+.hero-card{padding:32px 28px 28px;border:1px solid var(--bdr);background:var(--card);border-radius:10px;
+  cursor:pointer;position:relative;overflow:hidden;transition:all .4s cubic-bezier(.25,1,.5,1);
+  text-align:left;}
+.hero-card::before{content:'';position:absolute;top:-1px;left:15%;right:15%;height:2px;
+  background:linear-gradient(90deg,transparent,currentColor,transparent);opacity:0;transition:opacity .4s;}
+.hero-card:hover{transform:translateY(-6px);}
+.hero-card.hc-ab{color:var(--ab2);}
+.hero-card.hc-bo{color:var(--bo2);}
+.hero-card.hc-cmp{color:var(--gold2);}
+.hero-card.hc-ab:hover{border-color:rgba(0,184,255,.3);box-shadow:0 20px 60px rgba(0,0,0,.5);}
+.hero-card.hc-bo:hover{border-color:rgba(255,106,40,.3);box-shadow:0 20px 60px rgba(0,0,0,.5);}
+.hero-card.hc-cmp:hover{border-color:rgba(240,200,96,.25);box-shadow:0 20px 60px rgba(0,0,0,.5);}
+.hero-card:hover::before{opacity:1;}
+.hc-icon{font-size:2rem;margin-bottom:14px;display:block;}
+.hc-eyebrow{font-family:'Barlow Condensed',sans-serif;font-size:.58rem;letter-spacing:4px;
+  color:var(--muted);text-transform:uppercase;margin-bottom:5px;}
+.hc-name{font-family:'Orbitron',monospace;font-size:1rem;font-weight:800;margin-bottom:8px;}
+.hc-desc{font-size:.85rem;color:var(--muted2);line-height:1.55;}
+.hc-count{margin-top:14px;font-family:'Barlow Condensed',sans-serif;font-size:.68rem;
+  letter-spacing:1px;opacity:.7;}
+.hc-arrow{position:absolute;bottom:22px;right:22px;font-size:1rem;color:var(--muted);transition:all .3s;}
+.hero-card:hover .hc-arrow{transform:translateX(4px);color:inherit;}
+
+/* ═══════════════════════════════════════════
+   ② FLEET PAGE (shared for AB & BO)
+═══════════════════════════════════════════ */
+#p-airbus,#p-boeing{overflow-y:auto;max-height:calc(100vh - var(--nav-h));padding-bottom:30px;}
+
+.fleet-header{padding:40px 0 36px;}
+.fh-back{display:inline-flex;align-items:center;gap:8px;font-family:'Barlow Condensed',sans-serif;
+  font-size:.68rem;letter-spacing:2px;color:var(--muted);text-transform:uppercase;
+  cursor:pointer;transition:color .25s;margin-bottom:20px;background:none;border:none;}
+.fh-back:hover{color:var(--ab2);}
+.fh-brand{font-family:'Orbitron',monospace;font-size:clamp(2.5rem,7vw,5.5rem);font-weight:900;line-height:1;}
+.fh-brand.ab{background:linear-gradient(135deg,var(--ab),var(--ab2),var(--ab3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.fh-brand.bo{background:linear-gradient(135deg,var(--bo),var(--bo2),var(--bo3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.fh-desc{font-size:.95rem;color:var(--muted2);max-width:620px;line-height:1.7;margin-top:10px;}
+
+/* fleet stat strip */
+.fleet-stats{display:flex;gap:1px;border-radius:6px;overflow:hidden;margin:28px 0;}
+.fs-item{flex:1;padding:14px 20px;text-align:center;}
+.fs-item.ab-bg{background:rgba(0,128,200,.06);border:1px solid rgba(0,128,200,.1);}
+.fs-item.bo-bg{background:rgba(212,72,24,.06);border:1px solid rgba(212,72,24,.1);}
+.fs-num{font-family:'Orbitron',monospace;font-size:1.2rem;font-weight:700;}
+.ab .fs-num,.fs-item.ab-bg .fs-num{color:var(--ab2);}
+.bo .fs-num,.fs-item.bo-bg .fs-num{color:var(--bo2);}
+.fs-lbl{font-family:'Barlow Condensed',sans-serif;font-size:.58rem;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-top:2px;}
+
+/* family sections */
+.family-block{margin-bottom:48px;}
+.fam-label{font-family:'Orbitron',monospace;font-size:.78rem;font-weight:700;letter-spacing:3px;
+  display:flex;align-items:center;gap:12px;padding:14px 0 16px;margin-bottom:20px;}
+.fam-label::before{content:'';width:3px;height:16px;border-radius:2px;flex-shrink:0;}
+.fam-label.ab-fam{color:var(--ab2);}
+.fam-label.ab-fam::before{background:var(--ab2);}
+.fam-label.bo-fam{color:var(--bo2);}
+.fam-label.bo-fam::before{background:var(--bo2);}
+.fam-label::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.05);}
+.fam-count{font-family:'Barlow Condensed',sans-serif;font-size:.62rem;letter-spacing:2px;color:var(--muted);}
+
+/* model grid */
+.model-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;}
+.mc{background:var(--card);border:1px solid var(--bdr);border-radius:8px;padding:22px;
+  cursor:pointer;position:relative;overflow:hidden;
+  transition:all .35s cubic-bezier(.25,1,.5,1);}
+.mc::after{content:'';position:absolute;top:-1px;left:10%;right:10%;height:2px;
+  background:linear-gradient(90deg,transparent,var(--ab2),transparent);
+  opacity:0;transition:opacity .35s;}
+.mc.bo-mc::after{background:linear-gradient(90deg,transparent,var(--bo2),transparent);}
+.mc:hover{transform:translateY(-4px);border-color:rgba(0,184,255,.25);}
+.mc.bo-mc:hover{border-color:rgba(255,106,40,.25);}
+.mc:hover::after{opacity:1;}
+.mc-fam{font-family:'Barlow Condensed',sans-serif;font-size:.58rem;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin-bottom:5px;}
+.mc-name{font-family:'Orbitron',monospace;font-size:1.05rem;font-weight:700;margin-bottom:7px;}
+.ab-mc .mc-name,.mc:not(.bo-mc) .mc-name{color:var(--ab2);}
+.bo-mc .mc-name{color:var(--bo2);}
+.mc-role{font-size:.82rem;color:var(--muted2);line-height:1.4;margin-bottom:12px;}
+.mc-specs{display:flex;gap:7px;flex-wrap:wrap;}
+.mc-spec{font-family:'Barlow Condensed',sans-serif;font-size:.62rem;letter-spacing:.5px;
+  color:var(--muted);background:rgba(0,0,0,.3);padding:2px 7px;border-radius:2px;}
+.mc-stat{position:absolute;top:12px;right:12px;}
+.mc-go{position:absolute;bottom:18px;right:18px;color:var(--muted);font-size:.9rem;transition:all .3s;}
+.mc:hover .mc-go{transform:translateX(3px);}
+.mc:not(.bo-mc):hover .mc-go{color:var(--ab2);}
+.mc.bo-mc:hover .mc-go{color:var(--bo2);}
+
+/* ═══════════════════════════════════════════
+   ③ MODEL DETAIL PAGE
+═══════════════════════════════════════════ */
+#p-model{overflow-y:auto;max-height:calc(100vh - var(--nav-h));padding-bottom:30px;}
+.model-layout{display:grid;grid-template-columns:1fr 1.05fr;gap:48px;align-items:start;padding:40px 0 60px;}
+.model-sticky{position:sticky;top:20px;}
+
+/* plane stage */
+.stage{background:var(--card2);border:1px solid var(--bdr);border-radius:12px;
+  padding:44px 32px;min-height:280px;display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;margin-bottom:16px;}
+.stage-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(0,128,200,.04) 0%,transparent 68%);pointer-events:none;}
+.stage-corners span{position:absolute;width:18px;height:18px;border-style:solid;border-color:rgba(0,128,200,.2);}
+.stage-corners span:nth-child(1){top:10px;left:10px;border-width:2px 0 0 2px;}
+.stage-corners span:nth-child(2){top:10px;right:10px;border-width:2px 2px 0 0;}
+.stage-corners span:nth-child(3){bottom:10px;left:10px;border-width:0 0 2px 2px;}
+.stage-corners span:nth-child(4){bottom:10px;right:10px;border-width:0 2px 2px 0;}
+.stage-lbl{position:absolute;top:12px;left:50%;transform:translateX(-50%);
+  font-family:'Orbitron',monospace;font-size:.58rem;letter-spacing:5px;color:var(--ab2);opacity:.45;}
+.stage-scan{position:absolute;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(0,184,255,.15),transparent);
+  animation:scan 5s linear infinite;top:0;}
+@keyframes scan{0%{top:0%;opacity:0}8%{opacity:1}92%{opacity:.7}100%{top:100%;opacity:0}}
+.plane-art{width:100%;max-width:400px;position:relative;z-index:1;
+  animation:plane-float 5s ease-in-out infinite;}
+@keyframes plane-float{0%,100%{transform:translateY(0) rotate(-2.5deg)}50%{transform:translateY(-10px) rotate(-2.5deg)}}
+
+/* spec grid */
+.spec-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:rgba(0,128,200,.08);
+  border:1px solid rgba(0,128,200,.12);border-radius:8px;overflow:hidden;margin-bottom:16px;}
+.sg{background:var(--card);padding:13px 15px;transition:background .2s;}
+.sg:hover{background:rgba(0,128,200,.04);}
+.sg-k{font-family:'Barlow Condensed',sans-serif;font-size:.56rem;letter-spacing:2.5px;
+  color:var(--muted);text-transform:uppercase;margin-bottom:3px;}
+.sg-v{font-size:.9rem;font-weight:600;color:var(--txt);}
+.sg-v.accent{font-family:'Barlow Condensed',sans-serif;font-size:1rem;font-weight:700;letter-spacing:.5px;}
+
+/* info panels */
+.ibox{background:var(--card2);border:1px solid var(--bdr);border-radius:10px;overflow:hidden;margin-bottom:18px;}
+.ibox-h{padding:15px 22px;background:rgba(0,0,0,.2);border-bottom:1px solid rgba(255,255,255,.04);
+  font-family:'Barlow Condensed',sans-serif;font-size:.62rem;letter-spacing:4px;color:var(--muted);
+  text-transform:uppercase;display:flex;align-items:center;gap:10px;}
+.ibox-h::before{content:'';width:10px;height:1px;background:var(--ab2);}
+.ibox-body{padding:22px;}
+.ibox-txt{font-size:.9rem;color:var(--muted2);line-height:1.78;}
+.ibox-txt strong{color:var(--txt);}
+
+/* perf bars */
+.pfrow{display:flex;align-items:center;gap:12px;margin-bottom:9px;}
+.pfl{font-size:.8rem;color:var(--muted2);width:115px;flex-shrink:0;}
+.pfbg{flex:1;height:4px;background:rgba(255,255,255,.05);border-radius:2px;overflow:hidden;}
+.pff{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--ab),var(--ab2));
+  width:0;transition:width 1.3s cubic-bezier(.25,1,.5,1);}
+.pfpct{font-family:'Barlow Condensed',sans-serif;font-size:.68rem;color:var(--muted);width:28px;text-align:right;}
+
+/* variants table */
+.vtbl{width:100%;border-collapse:collapse;font-size:.82rem;}
+.vtbl th{font-family:'Barlow Condensed',sans-serif;font-size:.58rem;letter-spacing:2px;
+  text-transform:uppercase;color:var(--muted);padding:9px 14px;border-bottom:1px solid rgba(255,255,255,.05);
+  text-align:left;background:rgba(0,0,0,.2);}
+.vtbl td{padding:9px 14px;border-bottom:1px solid rgba(255,255,255,.03);color:var(--muted2);}
+.vtbl td:first-child{color:var(--txt);font-weight:600;}
+.vtbl tr:last-child td{border:none;}
+.vtbl tr:hover td{background:rgba(255,255,255,.02);}
+
+/* timeline */
+.tl{padding:0 22px 22px;}
+.tl-item{display:flex;gap:14px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.tl-item:last-child{border:none;}
+.tl-yr{font-family:'Orbitron',monospace;font-size:.67rem;font-weight:700;width:38px;flex-shrink:0;padding-top:1px;}
+.tl-t{font-size:.87rem;font-weight:700;color:var(--txt);margin-bottom:2px;}
+.tl-d{font-size:.8rem;color:var(--muted2);line-height:1.5;}
+
+/* operators */
+.ops{display:flex;flex-wrap:wrap;gap:6px;padding:0 22px 22px;}
+.op-tag{font-family:'Barlow Condensed',sans-serif;font-size:.67rem;letter-spacing:.5px;
+  color:var(--muted2);background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.05);
+  border-radius:2px;padding:3px 9px;}
+
+/* model nav */
+.mnav{display:flex;gap:12px;padding-bottom:60px;}
+.mnav-btn{flex:1;padding:18px 22px;background:var(--card);border:1px solid var(--bdr);
+  border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:10px;
+  transition:all .3s;text-align:left;}
+.mnav-btn.right{justify-content:flex-end;text-align:right;}
+.mnav-btn:hover{border-color:rgba(0,184,255,.25);}
+.mnav-lbl{font-family:'Barlow Condensed',sans-serif;font-size:.58rem;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin-bottom:2px;}
+.mnav-name{font-family:'Orbitron',monospace;font-size:.82rem;font-weight:700;color:var(--ab2);}
+
+/* ═══════════════════════════════════════════
+   ④ COMPARE PAGE
+═══════════════════════════════════════════ */
+#p-compare{overflow-y:auto;max-height:calc(100vh - var(--nav-h));padding-bottom:30px;}
+
+/* split hero */
+.cmp-split{display:grid;grid-template-columns:1fr 80px 1fr;gap:0;align-items:center;padding:40px 0 50px;}
+.cs-side{text-align:center;}
+.cs-brand{font-family:'Orbitron',monospace;font-size:clamp(2rem,6vw,4.5rem);font-weight:900;line-height:1;margin-bottom:6px;}
+.cs-brand.ab{background:linear-gradient(135deg,var(--ab),var(--ab2),var(--ab3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.cs-brand.bo{background:linear-gradient(135deg,var(--bo),var(--bo2),var(--bo3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.cs-since{font-family:'Barlow Condensed',sans-serif;font-size:.65rem;letter-spacing:4px;color:var(--muted);text-transform:uppercase;margin-bottom:16px;}
+.cs-stat{font-family:'Orbitron',monospace;font-size:2.5rem;font-weight:700;display:block;}
+.cs-stat.ab{color:var(--ab2);}
+.cs-stat.bo{color:var(--bo2);}
+.cs-slbl{font-family:'Barlow Condensed',sans-serif;font-size:.6rem;letter-spacing:2px;color:var(--muted);text-transform:uppercase;}
+.cs-vs{display:flex;align-items:center;justify-content:center;
+  font-family:'Orbitron',monospace;font-size:1.2rem;font-weight:900;letter-spacing:4px;
+  color:var(--gold2);border:1px solid rgba(200,160,64,.2);border-radius:4px;
+  background:rgba(200,160,64,.04);padding:14px 8px;}
+
+/* compare table */
+.ctbl{width:100%;border-collapse:collapse;}
+.ctbl thead th{font-family:'Orbitron',monospace;font-size:.65rem;letter-spacing:3px;text-transform:uppercase;padding:15px 18px;}
+.ctbl thead th:nth-child(1){color:var(--muted);text-align:left;width:24%;}
+.ctbl thead th:nth-child(2){color:var(--ab2);text-align:center;width:38%;border-bottom:2px solid rgba(0,184,255,.25);background:rgba(0,128,200,.025);}
+.ctbl thead th:nth-child(3){color:var(--bo2);text-align:center;width:38%;border-bottom:2px solid rgba(255,106,40,.25);background:rgba(212,72,24,.025);}
+.ctbl tbody tr{transition:background .2s;}
+.ctbl tbody tr:hover{background:rgba(255,255,255,.015);}
+.ctbl td{padding:13px 18px;border-bottom:1px solid rgba(255,255,255,.035);vertical-align:middle;font-size:.87rem;}
+.ctbl td:nth-child(1){font-family:'Barlow Condensed',sans-serif;font-size:.68rem;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;}
+.ctbl td:nth-child(2){text-align:center;background:rgba(0,128,200,.018);}
+.ctbl td:nth-child(3){text-align:center;background:rgba(212,72,24,.018);}
+.ctbl td.win{font-weight:600;}
+.ctbl td.win-ab{color:var(--ab2);}
+.ctbl td.win-bo{color:var(--bo2);}
+.ctbl .cat-row td{font-family:'Orbitron',monospace!important;font-size:.62rem!important;letter-spacing:3px!important;
+  color:var(--muted2)!important;background:rgba(0,0,0,.2)!important;padding:16px 18px 10px!important;}
+.w-badge{display:inline-flex;align-items:center;gap:5px;font-family:'Barlow Condensed',sans-serif;
+  font-size:.62rem;letter-spacing:1px;padding:2px 8px;border-radius:2px;margin-right:5px;}
+.wab{background:rgba(0,128,200,.1);color:var(--ab2);border:1px solid rgba(0,128,200,.22);}
+.wbo{background:rgba(212,72,24,.1);color:var(--bo2);border:1px solid rgba(212,72,24,.22);}
+
+/* philosophy cards */
+.philo-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:50px;}
+.philo-card{background:var(--card2);border:1px solid var(--bdr);border-radius:12px;padding:34px;position:relative;overflow:hidden;}
+.philo-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.pc-ab::before{background:linear-gradient(90deg,transparent,var(--ab2),transparent);}
+.pc-bo::before{background:linear-gradient(90deg,transparent,var(--bo2),transparent);}
+.pc-name{font-family:'Orbitron',monospace;font-size:1rem;font-weight:800;margin-bottom:22px;}
+.pc-ab .pc-name{color:var(--ab2);}
+.pc-bo .pc-name{color:var(--bo2);}
+.philo-pt{display:flex;gap:13px;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,.04);}
+.philo-pt:last-child{margin:0;padding:0;border:none;}
+.pp-icon{font-size:1.3rem;flex-shrink:0;margin-top:1px;}
+.pp-title{font-size:.92rem;font-weight:700;color:var(--txt);margin-bottom:3px;}
+.pp-desc{font-size:.82rem;color:var(--muted2);line-height:1.6;}
+
+/* identify cards */
+.id-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:50px;}
+.id-card{background:var(--card2);border:1px solid var(--bdr);border-radius:12px;padding:30px;}
+.id-card.iab{border-top:2px solid var(--ab2);}
+.id-card.ibo{border-top:2px solid var(--bo2);}
+.id-hd{font-family:'Orbitron',monospace;font-size:.88rem;font-weight:800;margin-bottom:20px;}
+.iab .id-hd{color:var(--ab2);}
+.ibo .id-hd{color:var(--bo2);}
+.id-feat{display:flex;gap:13px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.id-feat:last-child{border:none;}
+.id-n{font-family:'Orbitron',monospace;font-size:.65rem;font-weight:700;color:var(--muted);width:20px;flex-shrink:0;padding-top:1px;}
+.id-ft{font-size:.9rem;font-weight:700;margin-bottom:3px;}
+.iab .id-ft{color:var(--ab2);}
+.ibo .id-ft{color:var(--bo2);}
+.id-fd{font-size:.81rem;color:var(--muted2);line-height:1.55;}
+
+/* radar */
+.radar-wrap{display:flex;justify-content:center;margin-bottom:50px;}
+
+/* history timeline */
+.hist-tl{position:relative;padding-left:32px;}
+.hist-tl::before{content:'';position:absolute;left:0;top:0;bottom:0;width:1px;
+  background:linear-gradient(180deg,var(--ab2) 0%,var(--bo2) 50%,var(--ab2) 100%);opacity:.25;}
+.h-item{position:relative;padding:0 0 28px 24px;}
+.h-dot{position:absolute;left:-7px;top:3px;width:14px;height:14px;border-radius:50%;border:2px solid;}
+.h-dot.ab{border-color:var(--ab2);background:rgba(0,128,200,.2);}
+.h-dot.bo{border-color:var(--bo2);background:rgba(212,72,24,.2);}
+.h-yr{font-family:'Orbitron',monospace;font-size:.68rem;font-weight:700;margin-bottom:3px;}
+.h-item:has(.ab) .h-yr{color:var(--ab2);}
+.h-item:has(.bo) .h-yr{color:var(--bo2);}
+.h-t{font-size:.9rem;font-weight:700;color:var(--txt);margin-bottom:2px;}
+.h-d{font-size:.8rem;color:var(--muted2);line-height:1.5;}
+
+@media(max-width:900px){
+  .hero-cards,.philo-grid,.id-grid,.cmp-split{grid-template-columns:1fr;}
+  .cs-vs{display:none;}
+  .model-layout{grid-template-columns:1fr;}
+  .model-sticky{position:static;}
+  nav{padding:0 18px;}
+  .container{padding:0 18px;}
+  .hero-strip{flex-direction:column;gap:1px;}
+}
+</style>
+</head>
+<body>
+<div id="cur"></div>
+<div id="cur2"></div>
+<div class="bg-grid"></div>
+<div class="bg-orbs"><div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div></div>
+<canvas id="bg-canvas"></canvas>
+
+<!-- NAV -->
+<nav>
+  <div style="display:flex;align-items:center;gap:4px;">
+    <button id="back-btn" onclick="goBack()" title="Page précédente">
+      <span class="back-arrow">←</span>
+      <span class="back-label" id="back-label">Retour</span>
+    </button>
+    <div class="logo" onclick="goPage('home')">✈ AVIAPRO</div>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab home-tab active" onclick="goPage('home')">Accueil</button>
+    <button class="nav-tab ab-tab" onclick="goPage('airbus')">Airbus</button>
+    <button class="nav-tab bo-tab" onclick="goPage('boeing')">Boeing</button>
+    <button class="nav-tab cmp-tab" onclick="goPage('compare')">Comparaison</button>
+  </div>
+</nav>
+
+<div id="app">
+
+<!-- ══════════ PAGE HOME ══════════ -->
+<div class="page active" id="p-home">
+<div class="home-hero container">
+  <div class="hero-kicker">Aviation Intelligence Hub — Données 2025–2026</div>
+  <h1 class="hero-title">
+    <span class="ht-ab">AIRBUS</span>
+    <span class="ht-vs">— VS —</span>
+    <span class="ht-bo">BOEING</span>
+  </h1>
+  <p class="hero-sub">Le dossier complet des deux géants du ciel</p>
+
+  <div class="hero-strip">
+    <div class="hs-item"><span class="hs-num" data-cnt="766">0</span><div class="hs-lbl">Livraisons Airbus 2024</div></div>
+    <div class="hs-item"><span class="hs-num" data-cnt="348">0</span><div class="hs-lbl">Livraisons Boeing 2024</div></div>
+    <div class="hs-item"><span class="hs-num" data-cnt="8658">0</span><div class="hs-lbl">Carnet Airbus 2025</div></div>
+    <div class="hs-item"><span class="hs-num" data-cnt="12321">0</span><div class="hs-lbl">A320 livrés (record)</div></div>
+    <div class="hs-item"><span class="hs-num" data-cnt="110">0</span><div class="hs-lbl">Ans Boeing (1916)</div></div>
+  </div>
+
+  <div class="hero-cards">
+    <div class="hero-card hc-ab" onclick="goPage('airbus')">
+      <span class="hc-icon">🔵</span>
+      <div class="hc-eyebrow">Constructeur Européen · 1970</div>
+      <div class="hc-name">AIRBUS</div>
+      <div class="hc-desc">Toulouse, France. Leader mondial des livraisons depuis 2019. Fly-by-wire intégral, sharklets, cabine Airspace.</div>
+      <div class="hc-count">14 modèles détaillés ↗</div>
+      <span class="hc-arrow">→</span>
+    </div>
+    <div class="hero-card hc-bo" onclick="goPage('boeing')">
+      <span class="hc-icon">🟠</span>
+      <div class="hc-eyebrow">Constructeur Américain · 1916</div>
+      <div class="hc-name">BOEING</div>
+      <div class="hc-desc">Seattle, USA. 110 ans d'histoire. 15 000+ avions en service. Du 707 au Dreamliner composite révolutionnaire.</div>
+      <div class="hc-count">14 modèles détaillés ↗</div>
+      <span class="hc-arrow">→</span>
+    </div>
+    <div class="hero-card hc-cmp" onclick="goPage('compare')">
+      <span class="hc-icon">⚖️</span>
+      <div class="hc-eyebrow">Analyse Approfondie</div>
+      <div class="hc-name">COMPARAISON</div>
+      <div class="hc-desc">Tableau complet, philosophies, technologie cockpit, comment les reconnaître, radar performance, timeline historique.</div>
+      <div class="hc-count">Guide expert complet ↗</div>
+      <span class="hc-arrow">→</span>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════ PAGE AIRBUS ══════════ -->
+<div class="page" id="p-airbus">
+<div class="container">
+  <div class="fleet-header">
+    <button class="fh-back" onclick="goPage('home')">← Accueil</button>
+    <div class="fh-brand ab">AIRBUS</div>
+    <div class="fh-desc">Consortium européen fondé en 1970. Premier constructeur mondial par livraisons depuis 2019. Inventeur du fly-by-wire commercial avec l'A320 en 1988.</div>
+    <div class="fleet-stats">
+      <div class="fs-item ab-bg"><div class="fs-num">766</div><div class="fs-lbl">Livraisons 2024</div></div>
+      <div class="fs-item ab-bg"><div class="fs-num">8 658</div><div class="fs-lbl">Carnet 2025</div></div>
+      <div class="fs-item ab-bg"><div class="fs-num">12 321+</div><div class="fs-lbl">A320 livrés</div></div>
+      <div class="fs-item ab-bg"><div class="fs-num">134 000</div><div class="fs-lbl">Employés</div></div>
+      <div class="fs-item ab-bg"><div class="fs-num">5</div><div class="fs-lbl">Sites assemblage</div></div>
+    </div>
+  </div>
+  <div id="ab-fleet"></div>
+</div>
+</div>
+
+<!-- ══════════ PAGE BOEING ══════════ -->
+<div class="page" id="p-boeing">
+<div class="container">
+  <div class="fleet-header">
+    <button class="fh-back" onclick="goPage('home')">← Accueil</button>
+    <div class="fh-brand bo">BOEING</div>
+    <div class="fh-desc">Fondé par William Boeing en 1916 à Seattle. 110 ans d'innovation. Du biplan B&W au 787 tout-composite, Boeing a façonné l'aviation mondiale.</div>
+    <div class="fleet-stats">
+      <div class="fs-item bo-bg"><div class="fs-num">348</div><div class="fs-lbl">Livraisons 2024</div></div>
+      <div class="fs-item bo-bg"><div class="fs-num">5 987</div><div class="fs-lbl">Carnet 2025</div></div>
+      <div class="fs-item bo-bg"><div class="fs-num">15 000+</div><div class="fs-lbl">En service</div></div>
+      <div class="fs-item bo-bg"><div class="fs-num">145 000</div><div class="fs-lbl">Employés</div></div>
+      <div class="fs-item bo-bg"><div class="fs-num">110</div><div class="fs-lbl">Ans histoire</div></div>
+    </div>
+  </div>
+  <div id="bo-fleet"></div>
+</div>
+</div>
+
+<!-- ══════════ PAGE MODEL DETAIL ══════════ -->
+<div class="page" id="p-model">
+<div class="container">
+  <div id="model-content"></div>
+</div>
+</div>
+
+<!-- ══════════ PAGE COMPARE ══════════ -->
+<div class="page" id="p-compare">
+<div class="container">
+  <div class="cmp-split rv">
+    <div class="cs-side">
+      <div class="cs-brand ab">AIRBUS</div>
+      <div class="cs-since">Fondé 1970 · Toulouse, France</div>
+      <span class="cs-stat ab">766</span>
+      <div class="cs-slbl">Livraisons 2024</div>
+    </div>
+    <div class="cs-vs">VS</div>
+    <div class="cs-side">
+      <div class="cs-brand bo">BOEING</div>
+      <div class="cs-since">Fondé 1916 · Seattle, USA</div>
+      <span class="cs-stat bo">348</span>
+      <div class="cs-slbl">Livraisons 2024</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="sec-eye" style="color:var(--gold2)">// Face à Face</div>
+    <div class="sec-title">Tableau de <em>comparaison</em> complet</div>
+    <div style="overflow-x:auto;">
+    <table class="ctbl rv">
+      <thead><tr><th>Critère</th><th>✈ AIRBUS</th><th>✈ BOEING</th></tr></thead>
+      <tbody id="cmp-tbody"></tbody>
+    </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="sec-eye" style="color:var(--gold2)">// Philosophie</div>
+    <div class="sec-title">Deux <em>approches</em> radicalement différentes</div>
+    <div class="philo-grid" id="philo-grid"></div>
+  </div>
+
+  <div class="section">
+    <div class="sec-eye" style="color:var(--gold2)">// Identification Visuelle</div>
+    <div class="sec-title">Comment <em>les reconnaître</em> ?</div>
+    <div class="id-grid" id="id-grid"></div>
+  </div>
+
+  <div class="section">
+    <div class="sec-eye" style="color:var(--gold2)">// Analyse Radar</div>
+    <div class="sec-title">Performances <em>comparées</em></div>
+    <div class="radar-wrap"><canvas id="radar-canvas" width="680" height="560"></canvas></div>
+  </div>
+
+  <div class="section">
+    <div class="sec-eye" style="color:var(--gold2)">// Chronologie</div>
+    <div class="sec-title">Les grandes dates du <em>duel</em></div>
+    <div class="hist-tl" id="hist-tl"></div>
+  </div>
+
+</div>
+</div>
+
+</div><!-- /app -->
+
+<!-- TICKER -->
+<div class="ticker">
+  <div class="ticker-lbl" id="tick-lbl">LIVE</div>
+  <div class="ticker-track" id="ticker-track"></div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════
+   DATA
+═══════════════════════════════════════════ */
+const AB_DATA = {
+  families: [
+    { name:"A220 — Régional", models:[
+      { id:"a220-100", name:"A220-100", fam:"A220", role:"Régional Court-Courrier",
+        range:"6 300 km", pax:"100–135", eng:"PW1519G (x2)", span:"35.1 m", len:"35.0 m", h:"11.5 m", mtow:"63 100 kg",
+        speed:"Mach 0.82", alt:"FL410", ff:"27 sep 2015", entry:"2016 (Swiss)", orders:"813", del:"381+",
+        status:"active", tagline:"Né CSeries chez Bombardier, repris par Airbus en 2018. Confort inédit 2-3 de front — largeur digne d'un long-courrier. Hublots 20% plus grands. Révolutionne les courts-courriers.",
+        tech:"Aile supercritique, winglets intégrés, cabine 2-3 abreast inédite pour cette catégorie. Fuselage en panneaux composites. Fly-by-wire Honeywell.",
+        variants:[["A220-100","35.0 m","100–135","6 300 km","63 100 kg","En service"],["A220-300","38.7 m","130–160","6 300 km","70 900 kg","En service"]],
+        ops:["Swiss","Air Canada","Delta","Breeze","Korean Air","EgyptAir","airBaltic","JetBlue"],
+        history:[["2009","Lancement CSeries chez Bombardier"],["2015","Premier vol C Series CS100"],["2018","Airbus prend 50.01% → A220"],["2022","Airbus à 75% du capital"],["2025","800+ commandes record"]]
+      },
+      { id:"a220-300", name:"A220-300", fam:"A220", role:"Régional Étendu",
+        range:"6 300 km", pax:"130–160", eng:"PW1521G (x2)", span:"35.1 m", len:"38.7 m", h:"11.5 m", mtow:"70 900 kg",
+        speed:"Mach 0.82", alt:"FL410", ff:"27 fév 2015", entry:"2016 (Air Baltic)", orders:"813", del:"350+",
+        status:"active", tagline:"Version allongée +3.7 m. 25 passagers supplémentaires. Best-seller de la famille. Delta en est le plus grand opérateur avec 90 appareils commandés.",
+        tech:"Version CS300 originale. Fuselage allongé, même motorisation renforcée. Capacité accrue sans compromis sur les performances.",
+        variants:[["A220-100","35.0 m","100–135","6 300 km","63 100 kg","En service"],["A220-300","38.7 m","130–160","6 300 km","70 900 kg","En service"]],
+        ops:["Delta Air Lines","Air Baltic","Swiss","Air Canada","Breeze","Korean Air","JetBlue","EgyptAir"],
+        history:[["2015","Premier vol CS300"],["2016","Entrée en service Swiss/Air Baltic"],["2018","Renommé A220-300 sous Airbus"],["2023","Delta commande 30 supplémentaires"]]
+      }
+    ]},
+    { name:"A320 — Monocouloir", models:[
+      { id:"a318", name:"A318", fam:"A320", role:"Monocouloir Compact",
+        range:"7 800 km", pax:"107–132", eng:"CFM56-5B / PW6000 (x2)", span:"34.1 m", len:"31.4 m", h:"12.6 m", mtow:"68 000 kg",
+        speed:"Mach 0.82", alt:"FL390", ff:"15 jan 2002", entry:"2003 (Frontier)", orders:"80", del:"80",
+        status:"disc", tagline:"Le plus petit de la famille A320. Arrêté en 2013 faute de succès commercial. Opéré par Air France sur CDG-LCY Business Class Shuttle.",
+        tech:"Structure A320 raccourcie de 6.13 m. Mêmes systèmes FBW. PW6000 peu plébiscité vs CFM56.",
+        variants:[["A318","31.4 m","107–132","7 800 km","68 000 kg","Hors production"]],
+        ops:["Air France","Avianca","British Airways (ex-1 avion LCY)","Frontier"],
+        history:[["2002","Premier vol"],["2003","Entrée en service Frontier/Air France"],["2013","Production arrêtée — 80 commandes seulement"]]
+      },
+      { id:"a319neo", name:"A319neo", fam:"A320", role:"Court-Courrier Compact",
+        range:"6 850 km", pax:"120–160", eng:"LEAP-1A / PW1127G (x2)", span:"35.8 m", len:"33.8 m", h:"11.8 m", mtow:"75 500 kg",
+        speed:"Mach 0.82", alt:"FL390", ff:"31 mars 2017", entry:"2018 (Lufthansa)", orders:"120+", del:"60+",
+        status:"active", tagline:"Version courte du NEO. Parfait pour aéroports contraints (pistes courtes, créneaux limités). Moins commandé que l'A320neo mais toujours actif.",
+        tech:"Cellule A319ceo adaptée aux moteurs NEO. Réduction carburant 20%. Sharklets standard.",
+        variants:[["A319ceo","33.8 m","120–160","7 400 km","75 500 kg","Hors production"],["A319neo","33.8 m","120–160","6 850 km","75 500 kg","En service"]],
+        ops:["Lufthansa","Air France","Iberia","Volotea","Croatia Airlines","Aer Lingus"],
+        history:[["1996","A319 ceo en service"],["2017","Premier vol A319neo"],["2018","Entrée en service Lufthansa"]]
+      },
+      { id:"a320neo", name:"A320neo", fam:"A320", role:"Monocouloir Standard — Best-Seller",
+        range:"6 300 km", pax:"150–194", eng:"LEAP-1A / PW1127G (x2)", span:"35.8 m", len:"37.6 m", h:"11.8 m", mtow:"79 000 kg",
+        speed:"Mach 0.82", alt:"FL390", ff:"25 sep 2014", entry:"jan 2016 (Lufthansa)", orders:"11 366+", del:"4 221+",
+        status:"active", tagline:"L'avion le plus commandé de l'histoire. 11 366+ commandes. Décolle ou atterrit toutes les 2 secondes sur Terre. Révolution des moteurs LEAP et PW.",
+        tech:"Fly-by-wire intégral, sidestick, sharklets 2.4 m, LEAP-1A (-16% NOx), pression cabine améliorée, éclairage LED Airspace.",
+        variants:[["A320ceo","37.6 m","150–194","6 100 km","77 000 kg","Hors production"],["A320neo","37.6 m","150–194","6 300 km","79 000 kg","En service"]],
+        ops:["IndiGo","Air France","Lufthansa","EasyJet","Wizz Air","United","American","Turkish","AirAsia","China Eastern","Vueling","Transavia"],
+        history:[["1988","A320ceo — premier FBW commercial"],["2010","AA commande 460 → lancement NEO"],["2014","Premier vol A320neo"],["2016","Entrée en service Lufthansa"],["2025","11 366+ commandes — record absolu"]]
+      },
+      { id:"a321neo", name:"A321neo", fam:"A320", role:"Monocouloir Allongé — Volume Leader",
+        range:"7 400 km", pax:"180–244", eng:"LEAP-1A / PW1130G (x2)", span:"35.8 m", len:"44.5 m", h:"11.8 m", mtow:"97 000 kg",
+        speed:"Mach 0.82", alt:"FL390", ff:"9 fév 2016", entry:"2017 (Virgin America)", orders:"5 259+", del:"1 800+",
+        status:"active", tagline:"Record absolu : 5 259+ commandes. La variante XLR peut relier Boston-Madrid sans escale en monocouloir — révolution transatlantique de 2024.",
+        tech:"Fuselage allongé 44.5 m, deux sorties additionnelles, ACT (Additional Centre Tank) sur LR/XLR, RCT (Rear Center Tank) XLR.",
+        variants:[["A321neo","44.5 m","180–244","7 400 km","97 000 kg","En service"],["A321LR","44.5 m","180–215","7 400 km","97 000 kg","En service"],["A321XLR","44.5 m","180–220","8 700 km","101 000 kg","En service 2024"]],
+        ops:["American Airlines","United","IndiGo","Wizz Air","Air France","Norwegian","Aer Lingus","Iberia","LATAM","TAP"],
+        history:[["2016","Premier vol A321neo"],["2018","Annonce A321XLR au Bourget"],["2023","Premier vol A321XLR"],["2024","Entrée en service XLR — Aer Lingus/Iberia"],["2025","5 259+ commandes"]]
+      },
+      { id:"a321xlr", name:"A321XLR", fam:"A320", role:"Monocouloir Ultra Long-Rayon",
+        range:"8 700 km", pax:"180–220", eng:"LEAP-1A (x2)", span:"35.8 m", len:"44.5 m", h:"11.8 m", mtow:"101 000 kg",
+        speed:"Mach 0.82", alt:"FL390", ff:"juin 2023", entry:"2024 (Aer Lingus)", orders:"500+", del:"10+",
+        status:"active", tagline:"La révolution transatlantique. 8 700 km en monocouloir. Boston–Madrid sans escale. Premier monocouloir trans-Atlantique commercial depuis le DC-8.",
+        tech:"Rear Center Tank intégré (conforme Cs-25 Amdt 26), winglets XLR, moteurs LEAP-1A optimisés consommation longue distance.",
+        variants:[["A321XLR","44.5 m","180–220","8 700 km","101 000 kg","En service 2024"]],
+        ops:["Aer Lingus","Iberia","Qantas","Finnair","Air Arabia","SAS","Korean Air"],
+        history:[["2019","Annonce A321XLR au Bourget Paris"],["2023","Premier vol 12 juin 2023"],["2024","Certification EASA — entrée en service Aer Lingus"],["2025","500+ commandes"]]
+      }
+    ]},
+    { name:"A330 — Long-Courrier", models:[
+      { id:"a330-300", name:"A330-300", fam:"A330", role:"Long-Courrier Classique",
+        range:"11 750 km", pax:"277–440", eng:"CF6 / PW4000 / Trent 700 (x2)", span:"60.3 m", len:"63.7 m", h:"16.9 m", mtow:"242 000 kg",
+        speed:"Mach 0.86", alt:"FL390", ff:"2 nov 1992", entry:"1994 (Air Inter)", orders:"1 540+", del:"1 540+",
+        status:"disc", tagline:"Vétéran fiable. Toujours en service massif chez Air France, China Southern, Cathay. Retraité de la production mais très présent.",
+        tech:"FBW Airbus gen 1, 3 options moteurs, aile supercritique. Record fiabilité ETOPS-180.",
+        variants:[["A330-200","58.8 m","210–380","15 100 km","242 000 kg","Hors production"],["A330-300","60.3 m","277–440","11 750 km","242 000 kg","Hors production"]],
+        ops:["Air France","China Southern","Cathay Pacific","Iberia","Vietnam Airlines","AeroMéxico"],
+        history:[["1992","Premier vol A330-300"],["1994","Mise en service Air Inter / Cathay"],["2021","Production ceo arrêtée"]]
+      },
+      { id:"a330-900", name:"A330-900neo", fam:"A330", role:"Long-Courrier Moderne",
+        range:"13 334 km", pax:"257–440", eng:"RR Trent 7000 (x2)", span:"64.0 m", len:"63.7 m", h:"17.4 m", mtow:"251 000 kg",
+        speed:"Mach 0.86", alt:"FL390", ff:"19 oct 2017", entry:"2018 (TAP)", orders:"320+", del:"170+",
+        status:"active", tagline:"Rival abordable du 787. Moteurs Trent 7000 (-14% consommation). Sharklets 3.7 m. Idéal pour compagnies cherchant un long-courrier économique.",
+        tech:"Trent 7000 dérivé du Trent 1000 du 787. Nouveaux sharklets, cabine Airspace, écrans 4K Panasonic.",
+        variants:[["A330-800neo","58.8 m","220–406","15 090 km","251 000 kg","En service"],["A330-900neo","63.7 m","257–440","13 334 km","251 000 kg","En service"]],
+        ops:["TAP Air Portugal","Corsair","Aer Lingus","China Airlines","Delta","Hawaiian","Starlux","Condor"],
+        history:[["2017","Premier vol A330-900neo"],["2018","Entrée en service TAP Air Portugal"],["2024","170+ livrés"]]
+      }
+    ]},
+    { name:"A340 — Quadriréacteur", models:[
+      { id:"a340-300", name:"A340-300", fam:"A340", role:"Long-Courrier 4 Moteurs",
+        range:"13 350 km", pax:"253–375", eng:"CFM56-5C4 (x4)", span:"60.3 m", len:"63.7 m", h:"16.9 m", mtow:"276 500 kg",
+        speed:"Mach 0.86", alt:"FL370", ff:"25 oct 1991", entry:"1993 (Lufthansa/Air France)", orders:"377", del:"377",
+        status:"disc", tagline:"Triomphateur des années 90. Avant ETOPS-180, les 4 moteurs rassuraient. Concurrencé à mort par le 777 puis le 787. Production arrêtée 2011.",
+        tech:"Même cellule A330 avec 2 moteurs supplémentaires plus petits. Idéal routes Transatlantique avant ETOPS étendu.",
+        variants:[["A340-200","59.4 m","215–263","15 000 km","275 000 kg","Hors production"],["A340-300","63.7 m","253–375","13 350 km","276 500 kg","Hors production"],["A340-500","67.9 m","293–372","17 000 km","380 000 kg","Hors production"],["A340-600","75.3 m","320–475","14 450 km","368 000 kg","Hors production"]],
+        ops:["Lufthansa","Air France","Iberia","Virgin Atlantic","South African Airways"],
+        history:[["1991","Premier vol A340"],["1993","Entrée en service Lufthansa"],["2002","Record autonomie A340-500 : 16 700 km"],["2011","Production arrêtée — trop gourmand vs 777/787"]]
+      }
+    ]},
+    { name:"A350 — Ultra Long-Courrier", models:[
+      { id:"a350-900", name:"A350-900", fam:"A350", role:"Ultra Long-Courrier",
+        range:"15 000 km", pax:"300–440", eng:"RR Trent XWB-84 (x2)", span:"64.75 m", len:"66.8 m", h:"17.1 m", mtow:"280 000 kg",
+        speed:"Mach 0.89", alt:"FL430", ff:"14 juin 2013", entry:"jan 2015 (Qatar)", orders:"1 083+", del:"600+",
+        status:"active", tagline:"Chef-d'œuvre technologique. 53% composites. Trent XWB — le moteur long-courrier le plus efficace au monde. Concurrent direct du 787.",
+        tech:"53% composites CFRP, 19% aluminium-lithium, pression cabine 6 000 ft equiv., fenêtres 18% + grandes, éclairage LED 16M couleurs.",
+        variants:[["A350-900","66.8 m","300–440","15 000 km","280 000 kg","En service"],["A350-1000","73.8 m","369–480","16 100 km","316 000 kg","En service"]],
+        ops:["Qatar Airways","Lufthansa","Air France","Singapore","Cathay Pacific","Etihad","Delta","American","Finnair","JAL"],
+        history:[["2006","Annonce A350 XWB"],["2013","Premier vol"],["2015","Entrée en service Qatar Airways"],["2022","Singapore Airlines A350 ULR : Singapour-NY 19h non-stop"],["2025","1 083+ commandes"]]
+      },
+      { id:"a350-1000", name:"A350-1000", fam:"A350", role:"Ultra Long-Courrier XL",
+        range:"16 100 km", pax:"369–480", eng:"RR Trent XWB-97 (x2)", span:"64.75 m", len:"73.8 m", h:"17.1 m", mtow:"316 000 kg",
+        speed:"Mach 0.89", alt:"FL430", ff:"24 nov 2016", entry:"2018 (Qatar)", orders:"214+", del:"90+",
+        status:"active", tagline:"Record : Singapore Airlines relie Singapour–New York sans escale, 19 000 km, 18h45. Le rival direct et victorieux du 777-300ER.",
+        tech:"Trent XWB-97 (97 klbf), 6 roues main landing gear, empennage 4% plus grand, semi-levered gear.",
+        variants:[["A350-1000","73.8 m","369–480","16 100 km","316 000 kg","En service"]],
+        ops:["Qatar Airways","Cathay Pacific","British Airways","Lufthansa","Virgin Atlantic","Air Caraïbes"],
+        history:[["2016","Premier vol A350-1000"],["2018","Entrée en service Qatar Airways"],["2022","Singapore Airlines record non-stop 19 000 km"],["2024","Record SQ21/22 opérationnel"]]
+      }
+    ]},
+    { name:"A380 — Superjumbo", models:[
+      { id:"a380-800", name:"A380-800", fam:"A380", role:"Superjumbo — La Reine des Airs",
+        range:"15 200 km", pax:"555–853", eng:"RR Trent 970 / GP7270 (x4)", span:"79.75 m", len:"72.7 m", h:"24.1 m", mtow:"575 000 kg",
+        speed:"Mach 0.89", alt:"FL430", ff:"27 avr 2005", entry:"oct 2007 (Singapore A)", orders:"251", del:"251",
+        status:"disc", tagline:"Le plus grand avion commercial du monde. Deux ponts complets. 10 000 pièces structurelles. Niveau sonore le plus bas de l'aviation. Production arrêtée 2021.",
+        tech:"Fuselage double pont 180° circulaire, 4 moteurs, 320 km câbles électriques, 310 t de fuel, système FBW redondant x6.",
+        variants:[["A380-800","72.7 m","555–853","15 200 km","575 000 kg","Hors production"]],
+        ops:["Emirates (123)","Singapore Airlines","Qatar Airways","Etihad","Lufthansa","Air France","British Airways","Qantas","Korean Air","China Southern"],
+        history:[["2000","Lancement programme A3XX"],["2005","Premier vol 27 avril — Toulouse acclame"],["2007","Entrée en service Singapore Airlines"],["2019","Annonce arrêt production (Emirates baisse commandes)"],["2021","Dernier A380 livré à Emirates"]]
+      }
+    ]}
+  ]
+};
+
+const BO_DATA = {
+  families: [
+    { name:"737 — Monocouloir", models:[
+      { id:"737-800", name:"737-800", fam:"737", role:"Monocouloir Classique NG",
+        range:"5 765 km", pax:"162–189", eng:"CFM56-7B27 (x2)", span:"35.8 m", len:"39.5 m", h:"12.5 m", mtow:"79 016 kg",
+        speed:"Mach 0.82", alt:"FL410", ff:"31 juil 1997", entry:"1998 (Hapag-Lloyd)", orders:"4 991", del:"4 991+",
+        status:"disc", tagline:"Meilleur 737 de la génération NG. Plus de 5 000 livrés. Ryanair, Southwest, Norwegian. Toujours omniprésent mais hors production.",
+        tech:"737 NG — 1997. Winglets optionnels. EFIS cockpit. CFM56-7B. Porte-container LD-2.",
+        variants:[["737-600","31.2 m","108–130","5 648 km","66 000 kg","Hors production"],["737-700","33.6 m","126–149","6 230 km","77 564 kg","Hors production"],["737-800","39.5 m","162–189","5 765 km","79 016 kg","Hors production"],["737-900ER","42.1 m","177–220","5 460 km","85 139 kg","Hors production"]],
+        ops:["Ryanair","Southwest","American","United","Norwegian","Pegasus","China Southern","Lion Air"],
+        history:[["1993","Annonce 737 Next Generation"],["1997","Premier vol 737-800"],["1998","Entrée en service Hapag-Lloyd"],["2018","Production déclinante face au MAX"]]
+      },
+      { id:"737-max-8", name:"737 MAX 8", fam:"737", role:"Monocouloir Standard",
+        range:"6 570 km", pax:"162–210", eng:"CFM LEAP-1B (x2)", span:"35.9 m", len:"39.5 m", h:"12.3 m", mtow:"82 191 kg",
+        speed:"Mach 0.82", alt:"FL410", ff:"29 jan 2016", entry:"mai 2017 (Malindo Air)", orders:"3 261+", del:"2 000+",
+        status:"active", tagline:"Retour après le grounding historique de 20 mois (2019–2020). MCAS corrigé. LEAP-1B. Best-seller de la famille MAX. Southwest Airlines fer de lance.",
+        tech:"LEAP-1B nacelles ovalisées (garde au sol 737), split-scimitar winglets, MCAS v2 certifié, EFIS écrans tactiles.",
+        variants:[["737 MAX 7","35.6 m","138–172","7 130 km","80 286 kg","En service"],["737 MAX 8","39.5 m","162–210","6 570 km","82 191 kg","En service"],["737 MAX 9","42.1 m","178–220","6 570 km","88 314 kg","En service"],["737 MAX 10","43.8 m","188–230","6 110 km","89 765 kg","En service"]],
+        ops:["Southwest Airlines","Ryanair","American Airlines","United","flydubai","SilkAir","SpiceJet"],
+        history:[["2011","Annonce 737 MAX — réponse à l'A320neo"],["2016","Premier vol MAX 8"],["2017","Entrée en service Malindo Air"],["2018–2019","346 morts — grounding mondial 20 mois"],["2020","Levée du grounding FAA novembre"],["2024","2 000+ livrés après reprise"]]
+      },
+      { id:"737-max-10", name:"737 MAX 10", fam:"737", role:"Monocouloir Grand",
+        range:"6 110 km", pax:"188–230", eng:"CFM LEAP-1B (x2)", span:"35.9 m", len:"43.8 m", h:"12.3 m", mtow:"89 765 kg",
+        speed:"Mach 0.82", alt:"FL410", ff:"18 juin 2021", entry:"2024 (United)", orders:"973+", del:"50+",
+        status:"active", tagline:"Le plus long MAX. Concurrent de l'A321neo. Certification FAA 2024. Porte supplémentaire nécessaire. United Airlines premier opérateur.",
+        tech:"Semi-levered landing gear (extension avant) pour garde au sol, LEAP-1B, max 230 pax en haute densité.",
+        variants:[["737 MAX 10","43.8 m","188–230","6 110 km","89 765 kg","En service"]],
+        ops:["United Airlines","Delta","Alaska Airlines","SAS","Icelandair"],
+        history:[["2016","Lancement MAX 10 annoncé"],["2021","Premier vol"],["2024","Certification FAA — livraisons United"],["2025","50+ livrés"]]
+      }
+    ]},
+    { name:"767 — Bi-moteur Medium", models:[
+      { id:"767-300er", name:"767-300ER", fam:"767", role:"Long-Courrier & Fret",
+        range:"11 065 km", pax:"218–351", eng:"CF6-80C2 / PW4060 (x2)", span:"47.6 m", len:"54.9 m", h:"15.8 m", mtow:"186 880 kg",
+        speed:"Mach 0.80", alt:"FL430", ff:"22 jan 1986", entry:"1988 (American)", orders:"1 050+", del:"1 050+",
+        status:"active", tagline:"Vétéran solide. Toujours en production pour le fret et le militaire (KC-46). FedEx, UPS, DHL l'adorent. Structure dérivée en KC-46 Pegasus pour l'USAF.",
+        tech:"767-300ER : rayon d'action étendu par réservoirs supplémentaires. ETOPS-180. Dérivé militaire KC-46.",
+        variants:[["767-200ER","48.5 m","181–290","12 200 km","179 169 kg","Hors production"],["767-300ER","54.9 m","218–351","11 065 km","186 880 kg","En service"],["767-400ER","61.4 m","245–375","10 415 km","204 120 kg","Hors production"]],
+        ops:["Delta Air Lines","United Airlines","FedEx","UPS","DHL","American Airlines","Aeromexico"],
+        history:[["1981","Premier vol 767"],["1982","Entrée en service United Airlines"],["1986","767-300ER"],["1995","ETOPS-180 approuvé"],["2011","KC-46 Pegasus basé sur 767"]]
+      }
+    ]},
+    { name:"777 — Long-Courrier XL", models:[
+      { id:"777-300er", name:"777-300ER", fam:"777", role:"Long-Courrier XL",
+        range:"13 649 km", pax:"365–550", eng:"GE90-115B (x2)", span:"64.8 m", len:"73.9 m", h:"18.5 m", mtow:"352 441 kg",
+        speed:"Mach 0.84", alt:"FL430", ff:"24 fév 2003", entry:"2004 (Air France)", orders:"1 648", del:"1 648+",
+        status:"disc", tagline:"Standard des compagnies du Golfe. Plus grand bi-réacteur en service jusqu'au 777X. GE90-115B — le plus puissant moteur commercial jamais certifié.",
+        tech:"GE90-115B 115 000 lbf, chevrons soniques, fuselage 777 design by airline, ailes pliables optionnelles.",
+        variants:[["777-200LR","63.7 m","301–440","15 843 km","347 814 kg","Hors production"],["777-300ER","73.9 m","365–550","13 649 km","352 441 kg","Hors production"]],
+        ops:["Emirates","Air France","Qatar Airways","Lufthansa","British Airways","Korean Air","Cathay Pacific","Singapore"],
+        history:[["1994","Premier vol 777"],["2003","Premier vol 777-300ER"],["2004","Entrée en service Air France"],["2024","Production passagers arrêtée"]]
+      },
+      { id:"777x-9", name:"777X-9", fam:"777", role:"Long-Courrier Nouvelle Génération",
+        range:"13 500 km", pax:"426–504", eng:"GE9X-105B1A (x2)", span:"71.8 m (plié:68.4)", len:"76.7 m", h:"19.7 m", mtow:"352 441 kg",
+        speed:"Mach 0.84", alt:"FL430", ff:"25 jan 2020", entry:"2027 (Lufthansa)", orders:"481+", del:"0",
+        status:"cert", tagline:"Le futur géant. Ailes pliantes en bout (-7 mètres au sol). GE9X-105 ultra-efficace. Livraison Lufthansa 2027 après 7 ans de retards cumulés.",
+        tech:"Ailes pliantes (wingtip fold : 3.5m chaque côté) pour compatibilité gates, GE9X-105B1A composite fan, cabine Business XL 1-2-1.",
+        variants:[["777X-8","69.8 m","384","16 090 km","352 441 kg","En développement"],["777X-9","76.7 m","426–504","13 500 km","352 441 kg","En certification"]],
+        ops:["Lufthansa (7 cmdés)","Emirates","Qatar Airways","Etihad","ANA","Singapore Airlines"],
+        history:[["2013","Lancement programme 777X"],["2020","Premier vol 25 janvier"],["2022","Retards multiples — FAA"],["2025","En certification FAA"],["2027","Livraison prévue Lufthansa"]]
+      }
+    ]},
+    { name:"787 Dreamliner — Composite", models:[
+      { id:"787-8", name:"787-8", fam:"787", role:"Long-Courrier Standard",
+        range:"13 620 km", pax:"242–330", eng:"GEnx-1B / RR Trent 1000 (x2)", span:"60.1 m", len:"56.7 m", h:"16.9 m", mtow:"227 930 kg",
+        speed:"Mach 0.85", alt:"FL430", ff:"15 déc 2009", entry:"oct 2011 (ANA)", orders:"400+", del:"400+",
+        status:"active", tagline:"Le Dreamliner original. 50% composites. Fenêtres electrochromiques 65% plus grandes. Pression 1 800 m altitude. Révolution du confort passager.",
+        tech:"50% CFRP, 15% aluminium-lithium, 10% acier titane. Fuselage composite enroulé. Systèmes tout-électriques (No-Bleed Air). LED cabin.",
+        variants:[["787-8","56.7 m","242–330","13 620 km","227 930 kg","En service"],["787-9","62.8 m","296–420","14 140 km","254 011 kg","En service"],["787-10","68.3 m","330–440","11 730 km","254 011 kg","En service"]],
+        ops:["ANA","Japan Airlines","United","American","Air Canada","Qantas","Norwegian","Ethiopian","LOT"],
+        history:[["2004","Annonce 7E7"],["2009","Premier vol 787-8 (3 ans de retard)"],["2011","Entrée en service ANA"],["2013","Grounding batteries lithium — résolu"],["2021","Pause livraisons défauts composite"],["2024","1+ milliard passagers transportés"]]
+      },
+      { id:"787-9", name:"787-9", fam:"787", role:"Long-Courrier Étendu — Best-Seller",
+        range:"14 140 km", pax:"296–420", eng:"GEnx-1B / RR Trent 1000 (x2)", span:"60.1 m", len:"62.8 m", h:"17.0 m", mtow:"254 011 kg",
+        speed:"Mach 0.85", alt:"FL430", ff:"17 sep 2013", entry:"2014 (Air New Zealand)", orders:"800+", del:"620+",
+        status:"active", tagline:"Best-seller du 787. 1 milliard de passagers transportés. A ouvert 425 routes non-stop inédites : Perth–London, Auckland–New York, Melbourne–Dallas.",
+        tech:"Fuselage +6.1 m vs 787-8. Même MTOW max accru à 254t. Performances améliorées. Nouveau 787-9 fuel savings -30% vs 767.",
+        variants:[["787-9","62.8 m","296–420","14 140 km","254 011 kg","En service"]],
+        ops:["United Airlines","ANA","British Airways","Qantas","Air New Zealand","Qatar","Etihad","Singapore","Delta","LATAM","Air Canada"],
+        history:[["2013","Premier vol 787-9"],["2014","Entrée en service Air New Zealand"],["2019","Perth–London nonstop Qantas (Dream Flight)"],["2024","1 milliard passagers — 425 nouvelles routes"]]
+      },
+      { id:"787-10", name:"787-10", fam:"787", role:"Long-Courrier XL",
+        range:"11 730 km", pax:"330–440", eng:"GEnx-1B (x2)", span:"60.1 m", len:"68.3 m", h:"17.0 m", mtow:"254 011 kg",
+        speed:"Mach 0.85", alt:"FL430", ff:"31 mars 2017", entry:"2018 (Singapore)", orders:"170+", del:"70+",
+        status:"active", tagline:"Le plus grand Dreamliner. Portée réduite mais capacité maximale. Préféré des routes régionales haute densité. Singapore Airlines, United, SriLankan.",
+        tech:"Fuselage +11.6 m vs 787-8 — à la limite structurelle des composites. Semi-levered landing gear identique au MAX 10.",
+        variants:[["787-10","68.3 m","330–440","11 730 km","254 011 kg","En service"]],
+        ops:["Singapore Airlines","United Airlines","SriLankan","Delta","Air France","Oman Air"],
+        history:[["2013","Lancement du programme 787-10"],["2017","Premier vol"],["2018","Entrée en service Singapore Airlines"]]
+      }
+    ]},
+    { name:"747 — L'Icône", models:[
+      { id:"747-8i", name:"747-8 Intercontinental", fam:"747", role:"Superjumbo Passagers",
+        range:"14 320 km", pax:"410–605", eng:"GEnx-2B67 (x4)", span:"68.4 m", len:"76.3 m", h:"19.4 m", mtow:"447 696 kg",
+        speed:"Mach 0.855", alt:"FL430", ff:"20 mars 2011", entry:"2012 (Lufthansa)", orders:"47 passagers", del:"47",
+        status:"disc", tagline:"4ème génération de la Queen of the Skies. Bosse emblématique au-dessus du cockpit. Fuselage allongé +5.6 m vs 747-400. Dernier passager livré à Lufthansa en 2017.",
+        tech:"GEnx-2B67, aile redessinée (raked tips), fuselage allongé, 6 places par rangée en Business 1-2-1.",
+        variants:[["747-8I","76.3 m","410–605","14 320 km","447 696 kg","Hors production"],["747-8F","76.3 m","—","8 130 km","447 696 kg","En production fret"]],
+        ops:["Lufthansa (retraite 2024)","Korean Air","Air China","Rossiya"],
+        history:[["1968","Premier vol 747-100 original"],["2011","Premier vol 747-8I"],["2012","Entrée service Lufthansa"],["2017","Dernier 747 passager livré (Lufthansa)"],["2022","Boeing annonce fin de production 747"],["2023","Dernier 747-8F livré à Atlas Air"]]
+      }
+    ]}
+  ]
+};
+
+const CMP_DATA = [
+  { cat:true, label:"ENTREPRISE" },
+  { label:"Fondation", ab:"1970 — Toulouse, France", bo:"1916 — Seattle, Washington" },
+  { label:"Siège mondial", ab:"Toulouse + Hambourg", bo:"Arlington, Virginie" },
+  { label:"Effectifs 2025", ab:"~134 000", bo:"~145 000" },
+  { label:"CA 2024", ab:"~€78 Mds", bo:"~$66 Mds" },
+  { cat:true, label:"LIVRAISONS & COMMANDES" },
+  { label:"Livraisons 2024", ab:"<b>766 avions</b>", bo:"348 avions", wab:true },
+  { label:"Carnet 2025", ab:"<b>8 658 avions</b>", bo:"5 987 avions", wab:true },
+  { label:"Commandes 2025", ab:"640 avions", bo:"<b>812 avions</b>", wbo:true },
+  { label:"Best-seller historique", ab:"<b>A320 Family — 12 321+ livrés</b>", bo:"737 Family — 12 221+ livrés", wab:true },
+  { label:"Avions en service", ab:"~14 000", bo:"~15 000", wbo:true },
+  { cat:true, label:"PHILOSOPHIE COCKPIT" },
+  { label:"Commandes de vol", ab:"<b>FBW intégral 100%</b>", bo:"Hybride (787: FBW)" },
+  { label:"Type de manche", ab:"Sidestick latéral", bo:"Yoke traditionnel" },
+  { label:"Protections enveloppe", ab:"<b>Alpha-floor, hard limits</b>", bo:"Soft limits (pilote prioritaire)" },
+  { label:"Type Rating commun", ab:"<b>A318→A321 même rating</b>", bo:"Limité (737≠787)" },
+  { cat:true, label:"TECHNOLOGIE & MATÉRIAUX" },
+  { label:"% Composites max", ab:"53% (A350)", bo:"50% (787 one-piece)" },
+  { label:"Winglets type", ab:"Sharklets courbés / split-tip A350", bo:"Split-scimitar / Raked-tip 787" },
+  { label:"Moteurs NEO/MAX", ab:"LEAP-1A + PW1000G", bo:"LEAP-1B (737)" },
+  { cat:true, label:"CONFORT PASSAGER" },
+  { label:"Hublots taille", ab:"Standard A320 / Larges A350", bo:"<b>+65% 787 electrochromics</b>", wbo:true },
+  { label:"Pression cabine", ab:"~2 000 m équiv. (A380)", bo:"<b>1 800 m (787)</b>", wbo:true },
+  { label:"Niveau sonore record", ab:"<b>A380 <50 dB (le plus silencieux)</b>", bo:"787 ~52 dB", wab:true },
+  { cat:true, label:"PERFORMANCES" },
+  { label:"Conso/siège (court-courrier)", ab:"<b>A320neo : 2.19 L/100km</b>", bo:"737 MAX 8 : 2.31 L/100km", wab:true },
+  { label:"Record autonomie", ab:"<b>A350-1000 ULR : 19 000 km</b>", bo:"777-200LR : 15 843 km", wab:true },
+  { label:"Plus grand avion", ab:"<b>A380 : 853 pax max</b>", bo:"747-8 : 605 pax", wab:true },
+  { label:"SAF compatible", ab:"50% blend, 100% avant 2030", bo:"50% blend disponible" },
+];
+
+const PHILO = [
+  { brand:"ab", name:"AIRBUS — La philosophie européenne", pts:[
+    { icon:"🕹️", t:"Fly-by-Wire intégral & Sidestick", d:"Airbus défend que l'électronique est plus sûre que le pilote. Le sidestick compact libère la console centrale, réduit la fatigue. L'ordinateur peut refuser les ordres pilote hors enveloppe (lois de protection)." },
+    { icon:"🛡️", t:"Protections enveloppe actives", d:"L'Alpha Floor empêche l'avion de dépasser vitesse ou incidence. Sécurité systémique assumée. Critiqué par certains pilotes experts mais plébiscité en formation initiale." },
+    { icon:"🔗", t:"Communauté maximale", d:"Un pilote A320 vole A319/A321/A318 avec différences minimales (Cross-Crew Qualification). Économise des millions en formation. Avantage commercial décisif vs Boeing." },
+    { icon:"🌍", t:"Coopération industrielle européenne", d:"Chaque pays fabrique des sections spécialisées : fuselage (Hamburg), ailes (Broughton UK), avionique (Toulouse), empennage (Getafe Espagne). Modèle unique au monde." }
+  ]},
+  { brand:"bo", name:"BOEING — La philosophie américaine", pts:[
+    { icon:"🎮", t:"Yoke & Retour tactile direct", d:"Boeing considère que le pilote doit 'sentir' l'avion. Le yoke transmet vibrations et buffetings. Les pilotes expérimentés apprécient ce feedback haptique direct, surtout en turbulences ou situations dégradées." },
+    { icon:"⚖️", t:"Le pilote reste maître absolu", d:"Boeing n'impose pas de protections aussi dures. Le pilote peut théoriquement dépasser les limites en urgence. Philosophie héritée de l'aviation militaire américaine et de la culture Boeing depuis 1916." },
+    { icon:"💡", t:"Innovation technologique radicale", d:"Avec le 787, Boeing révolutionne les matériaux (50% composites, fuselage enroulé one-piece) et systèmes (tout-électrique, fenêtres electrochromiques). Approche de rupture technologique vs évolution Airbus." },
+    { icon:"🦅", t:"Héritage militaire et spatial", d:"Boeing fabrique B-52, KC-46, capsule Starliner, satellites GPS. Cette intégration militaire/civil crée des synergies technologiques mais aussi des conflits de priorités révélés lors des crises du MAX." }
+  ]}
+];
+
+const ID_DATA = [
+  { brand:"ab", items:[
+    { n:"01", t:"Nez bulbeux et arrondi", d:"Le nez Airbus est caractéristiquement arrondi. La transition cockpit/fuselage est douce, sans rupture angulaire — visible dès le premier regard au sol ou en vol." },
+    { n:"02", t:"Double strobe en bout d'aile", d:"La nuit, les strobes Airbus clignotent DEUX fois rapidement (flash-flash-pause). Boeing ne clignote qu'une seule fois. Méthode 100% fiable de nuit en approche." },
+    { n:"03", t:"Fenêtres cockpit rectangulaires", d:"Les vitres du cockpit forment une ligne droite horizontale. Aspect 'rectangulaire' marqué depuis l'extérieur, différent du cockpit plus anguleux du Boeing." },
+    { n:"04", t:"Sharklets A320neo — courbés avant", d:"Winglets courbés vers le haut et légèrement avant en 'aileron de requin'. Sur A350 : winglets droits intégrés. Distinct du split-scimitar Boeing." },
+    { n:"05", t:"A380 — double pont immédiat", d:"Deux ponts complets 360° sur toute la longueur. 4 moteurs. 79.75 m d'envergure. Le plus imposant des aéroports commerciaux — identifiable à des kilomètres." }
+  ]},
+  { brand:"bo", items:[
+    { n:"01", t:"Nez effilé et plus pointu", d:"Le nez Boeing est plus pointu et anguleux. Sur 737, la transition cockpit est abrupte. Sur 777, le nez est très long et fin. Différence nette à côté d'un Airbus." },
+    { n:"02", t:"Simple strobe en bout d'aile", d:"La nuit, le strobe Boeing clignote UNE seule fois (flash-pause). 100% de certitude, quel que soit le modèle. La méthode la plus fiable et rapide." },
+    { n:"03", t:"747 — la bosse emblématique", d:"L'étage supérieur surélevé du 747 ('the hump') est l'une des silhouettes les plus iconiques de l'aviation mondiale. Les 747F UPS/Atlas sont encore courants." },
+    { n:"04", t:"737 MAX — Split-Scimitar Winglets", d:"Les winglets du MAX se divisent en deux branches (une vers le haut, une vers le bas en V). Signature unique. Identifiable depuis le terminal." },
+    { n:"05", t:"737 — moteurs LEAP-1B aplatis", d:"Nacelles ovalisées/aplaties sous la nacelle inférieure — conséquence de la faible garde au sol du 737 depuis 1967. Profil 'D' vu de face. Aucun autre avion n'a ce profil." }
+  ]}
+];
+
+const HISTORY = [
+  { yr:"1916", b:"bo", t:"Naissance de Boeing", d:"William Boeing fonde la Pacific Aero Products Company à Seattle. Premier avion : le B&W biplan." },
+  { yr:"1958", b:"bo", t:"Boeing 707 — L'ère des jets", d:"Inaugure l'aviation à réaction commerciale. Pan Am ouvre les transatlantiques. Révolution mondiale." },
+  { yr:"1969", b:"bo", t:"747 Jumbo Jet", d:"'Queen of the Skies' — 416 passagers. Icône absolue. Change l'échelle du transport aérien." },
+  { yr:"1970", b:"ab", t:"Création d'Airbus", d:"Consortium franco-germano-espagnol-britannique pour concurrencer Boeing. Siège à Toulouse." },
+  { yr:"1988", b:"ab", t:"A320 — Fly-by-Wire commercial", d:"Premier avion commercial FBW intégral et sidestick. Révolution des commandes de vol." },
+  { yr:"1994", b:"bo", t:"Boeing 777 — Premier vol", d:"Plus grand bi-réacteur du monde à l'époque. Conçu avec les compagnies. GE90 record." },
+  { yr:"1997", b:"bo", t:"Boeing absorbe McDonnell Douglas", d:"Seul grand constructeur américain. Choc des cultures — tensions internes durables." },
+  { yr:"2005", b:"ab", t:"A380 — Premier vol Toulouse", d:"Plus grand avion commercial du monde. 555 pax. Émotion européenne intense." },
+  { yr:"2009", b:"bo", t:"787 Dreamliner — Premier vol", d:"3 ans de retard. 50% composites. Révolutionne confort et efficacité énergétique." },
+  { yr:"2016", b:"ab", t:"A320neo en service", d:"Lufthansa inaugure. Deviendra le plus commandé de l'histoire en 2025." },
+  { yr:"2018", b:"bo", t:"Crash Lion Air — Crise MAX", d:"MCAS défaillant. 189 morts. Boeing dissimule des informations à la FAA. Début de la crise." },
+  { yr:"2019", b:"bo", t:"Grounding 737 MAX mondial", d:"Ethiopian 302 : 157 morts. 346 au total. Grounding 20 mois. Pire crise Boeing." },
+  { yr:"2024", b:"ab", t:"A321XLR en service", d:"Boston–Madrid en monocouloir. Révolution transatlantique. Aer Lingus, Iberia premiers." },
+  { yr:"2025", b:"ab", t:"A320 family dépasse le 737", d:"12 321 livrés — premier avion commercial de l'histoire à dépasser ce seuil." },
+];
+
+const TICKERS = [
+  ["A320neo","11 366 commandes — best-seller absolu de l'histoire"],
+  ["787-9 Dreamliner","1 milliard de passagers — 425 nouvelles routes"],
+  ["A321XLR","8 700 km en monocouloir — Boston-Madrid 2024"],
+  ["777X-9","Ailes pliantes — livraison Lufthansa 2027"],
+  ["A350-1000","Record 19 000 km Singapour–New York sans escale"],
+  ["737 MAX 10","Certification FAA 2024 — United Airlines premier"],
+  ["A380","Reine des airs — 251 livrés — retraite production 2021"],
+  ["787","50% composites — fenêtres 65% plus grandes"],
+  ["A320 family","Dépasse le 737 en oct 2025 — 12 321 livrés"],
+  ["Boeing 767","Toujours en production pour KC-46 militaire"],
+];
+
+/* ═══════════════════════════════════════════
+   RENDERING
+═══════════════════════════════════════════ */
+function statusBadge(s){
+  const m={active:'b-grn',disc:'b-dim',cert:'b-gold',dev:'b-gold'};
+  const l={active:'En service',disc:'Hors production',cert:'En certification',dev:'En développement'};
+  return `<span class="badge ${m[s]} mc-stat">${l[s]}</span>`;
+}
+
+function renderFleet(data, container, isBo) {
+  container.innerHTML = data.families.map(fam => `
+    <div class="family-block rv">
+      <div class="fam-label ${isBo?'bo-fam':'ab-fam'}">${fam.name}<span class="fam-count">${fam.models.length} modèle${fam.models.length>1?'s':''}</span></div>
+      <div class="model-grid">
+        ${fam.models.map(m => `
+          <div class="mc ${isBo?'bo-mc':''} rv" onclick="showModel('${m.id}','${isBo?'bo':'ab'}')">
+            ${statusBadge(m.status)}
+            <div class="mc-fam">${m.fam} Family</div>
+            <div class="mc-name">${m.name}</div>
+            <div class="mc-role">${m.role}</div>
+            <div class="mc-specs">
+              <span class="mc-spec">✈ ${m.range}</span>
+              <span class="mc-spec">👥 ${m.pax}</span>
+            </div>
+            <div class="mc-go">→</div>
+          </div>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+let allModels = {};
+[...AB_DATA.families, ...BO_DATA.families].forEach(fam => fam.models.forEach(m => allModels[m.id] = m));
+let modelBrands = {};
+AB_DATA.families.forEach(fam => fam.models.forEach(m => modelBrands[m.id] = 'ab'));
+BO_DATA.families.forEach(fam => fam.models.forEach(m => modelBrands[m.id] = 'bo'));
+
+function svgPlane(brand, name) {
+  const isBO = brand === 'bo';
+  const pc = isBO ? '#d44818' : '#0080c8';
+  const pc2 = isBO ? '#ff6a28' : '#00b8ff';
+  const gid = `g${Math.random().toString(36).substr(2,5)}`;
+  // Build a slightly different shape per brand
+  const wl = isBO ? `<line x1="345" y1="188" x2="362" y2="172" stroke="${pc2}" stroke-width="2.5"/>
+    <line x1="345" y1="188" x2="362" y2="200" stroke="${pc2}" stroke-width="2"/>` // split-scimitar
+    : `<line x1="345" y1="185" x2="360" y2="168" stroke="${pc2}" stroke-width="2.5"/>`;// sharklet
+  return `<svg viewBox="0 0 520 245" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="fg${gid}" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="${pc}" stop-opacity=".3"/>
+      <stop offset="70%" stop-color="${pc2}" stop-opacity=".85"/>
+    </linearGradient>
+    <linearGradient id="wg${gid}" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="${pc2}" stop-opacity="${isBO?'.7':'.65'}"/>
+      <stop offset="100%" stop-color="${pc}" stop-opacity=".15"/>
+    </linearGradient>
+    <filter id="gf${gid}"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <ellipse cx="260" cy="232" rx="185" ry="7" fill="rgba(0,0,0,.25)"/>
+  <polygon points="225,123 285,123 ${isBO?'355':'348'},188 118,188" fill="url(#wg${gid})" stroke="${pc}" stroke-width=".8" opacity=".85"/>
+  <polygon points="225,119 282,119 ${isBO?'352':'345'},55 118,55" fill="url(#wg${gid})" stroke="${pc}" stroke-width=".8" opacity=".5"/>
+  ${wl}
+  <line x1="352" y1="55" x2="366" y2="70" stroke="${pc2}" stroke-width="2.5" opacity=".9"/>
+  <rect x="58" y="109" width="398" height="26" rx="13" fill="url(#fg${gid})" filter="url(#gf${gid})"/>
+  <ellipse cx="460" cy="122" rx="${isBO?'34':'32'}" ry="12.5" fill="${pc2}" opacity=".65" filter="url(#gf${gid})"/>
+  <ellipse cx="60" cy="122" rx="13" ry="9" fill="${pc}" opacity=".4"/>
+  <polygon points="63,122 96,122 82,${isBO?'64':'66'} 60,74" fill="${pc}" opacity="${isBO?'.65':'.6'}" stroke="${pc2}" stroke-width=".5" filter="url(#gf${gid})"/>
+  <polygon points="66,124 94,124 108,150 44,150" fill="${pc}" opacity=".45"/>
+  <polygon points="66,120 94,120 108,95 44,96" fill="${pc}" opacity=".38"/>
+  <ellipse cx="290" cy="180" rx="${isBO?'24':'22'}" ry="11" fill="#050a12" stroke="${pc}" stroke-width="1.5" filter="url(#gf${gid})"/>
+  <ellipse cx="290" cy="180" rx="${isBO?'15':'13'}" ry="6.5" fill="transparent" stroke="${pc2}" stroke-width=".8" opacity=".55"/>
+  <ellipse cx="265" cy="63" rx="${isBO?'19':'17'}" ry="9" fill="#050a12" stroke="${pc}" stroke-width="1.5" filter="url(#gf${gid})"/>
+  <ellipse cx="265" cy="63" rx="${isBO?'12':'10'}" ry="5" fill="transparent" stroke="${pc2}" stroke-width=".8" opacity=".55"/>
+  ${[168,186,204,222,240,258,276,294,312,330,348,366,384,402].map(x=>`<rect x="${x}" y="116" width="${isBO?'11':'10'}" height="${isBO?'8':'7'}" rx="2" fill="${pc2}" opacity=".7"/>`).join('')}
+  <rect x="432" y="114" width="14" height="9" rx="2.5" fill="${pc2}" opacity=".9"/>
+  <text x="260" y="218" text-anchor="middle" font-family="Orbitron,monospace" font-size="11" font-weight="700" letter-spacing="4" fill="${pc2}" opacity=".3">${name}</text>
+</svg>`;
+}
+
+function showModel(id, brand) {
+  const m = allModels[id];
+  if (!m) return;
+  const isBO = brand === 'bo';
+  const ac = isBO ? 'var(--bo2)' : 'var(--ab2)';
+  const ba = isBO ? 'b-bo' : 'b-ab';
+
+  // Find siblings for prev/next
+  const allM = isBO ? BO_DATA.families.flatMap(f=>f.models) : AB_DATA.families.flatMap(f=>f.models);
+  const idx = allM.findIndex(x=>x.id===id);
+  const prev = allM[idx-1], next = allM[idx+1];
+
+  document.getElementById('model-content').innerHTML = `
+  <div class="model-layout">
+    <div>
+      <button class="fh-back" onclick="goPage('${isBO?'boeing':'airbus'}')" style="margin-top:26px;">← Flotte ${isBO?'Boeing':'Airbus'}</button>
+      <div style="margin-bottom:6px;font-family:'Barlow Condensed',sans-serif;font-size:.6rem;letter-spacing:4px;color:var(--muted);text-transform:uppercase;">${isBO?'Boeing':'Airbus'} · Famille ${m.fam}</div>
+      <h1 style="font-family:'Orbitron',monospace;font-size:clamp(1.8rem,5vw,3rem);font-weight:900;color:${ac};line-height:1;margin-bottom:8px;">${m.name}</h1>
+      <p style="font-size:.95rem;color:var(--muted2);margin-bottom:18px;">${m.role}</p>
+      <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:24px;">
+        <span class="badge ${ba}">${m.status==='active'?'En service':m.status==='cert'?'Certification':m.status==='dev'?'Développement':'Hors production'}</span>
+        <span class="badge b-gold">${m.orders} commandes</span>
+        <span class="badge b-grn">${m.del} livrés</span>
+      </div>
+
+      <div class="spec-grid" style="background:rgba(${isBO?'212,72,24':'0,128,200'},.08);border-color:rgba(${isBO?'212,72,24':'0,128,200'},.12);margin-bottom:18px;">
+        <div class="sg"><div class="sg-k">Portée</div><div class="sg-v accent" style="color:${ac}">${m.range}</div></div>
+        <div class="sg"><div class="sg-k">Passagers</div><div class="sg-v accent" style="color:${ac}">${m.pax}</div></div>
+        <div class="sg"><div class="sg-k">Longueur</div><div class="sg-v">${m.len}</div></div>
+        <div class="sg"><div class="sg-k">Envergure</div><div class="sg-v">${m.span}</div></div>
+        <div class="sg"><div class="sg-k">Hauteur</div><div class="sg-v">${m.h}</div></div>
+        <div class="sg"><div class="sg-k">MTOW</div><div class="sg-v">${m.mtow}</div></div>
+        <div class="sg"><div class="sg-k">Moteurs</div><div class="sg-v" style="font-size:.78rem">${m.eng}</div></div>
+        <div class="sg"><div class="sg-k">Vitesse croisière</div><div class="sg-v">${m.speed}</div></div>
+        <div class="sg"><div class="sg-k">Altitude</div><div class="sg-v">${m.alt}</div></div>
+        <div class="sg"><div class="sg-k">Premier vol</div><div class="sg-v">${m.ff}</div></div>
+        <div class="sg"><div class="sg-k">Entrée en service</div><div class="sg-v" style="font-size:.78rem">${m.entry}</div></div>
+        <div class="sg"><div class="sg-k">Commandes totales</div><div class="sg-v accent" style="color:${ac}">${m.orders}</div></div>
+      </div>
+
+      <div class="ibox rv">
+        <div class="ibox-h" style="--ac:${ac}">Performances</div>
+        <div style="padding:18px 22px;">
+          ${[['Efficacité énergie',88],['Confort passagers',82],['Portée',76],['Innovation tech',80],['Capacité',70],['Fiabilité',92]].map(([l,v])=>
+            `<div class="pfrow"><div class="pfl">${l}</div><div class="pfbg"><div class="pff ${isBO?'bo-pff':''}" data-w="${v}" style="background:linear-gradient(90deg,${isBO?'var(--bo),var(--bo2)':'var(--ab),var(--ab2)'})"></div></div><div class="pfpct">${v}%</div></div>`
+          ).join('')}
+        </div>
+      </div>
+
+      <div class="ibox rv">
+        <div class="ibox-h">Présentation</div>
+        <div class="ibox-body"><p class="ibox-txt">${m.tagline}</p>${m.tech?`<br><p class="ibox-txt"><strong>Technologie :</strong> ${m.tech}</p>`:''}</div>
+      </div>
+
+      <div class="ibox rv">
+        <div class="ibox-h">Variantes</div>
+        <div style="overflow-x:auto">
+          <table class="vtbl">
+            <thead><tr><th>Modèle</th><th>Longueur</th><th>Passagers</th><th>Portée</th><th>MTOW</th><th>Statut</th></tr></thead>
+            <tbody>${m.variants.map(v=>`<tr>${v.map((c,i)=>`<td style="${i===5?'color:var(--muted2);font-size:.78rem':''}">${c}</td>`).join('')}</tr>`).join('')}</tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="ibox rv">
+        <div class="ibox-h">Chronologie</div>
+        <div class="tl">${m.history.map(([y,t])=>`<div class="tl-item"><div class="tl-yr" style="color:${ac}">${y}</div><div><div class="tl-t">${t}</div></div></div>`).join('')}</div>
+      </div>
+
+      <div class="ibox rv">
+        <div class="ibox-h">Principaux opérateurs</div>
+        <div class="ops">${m.ops.map(o=>`<span class="op-tag">${o}</span>`).join('')}</div>
+      </div>
+
+      <div class="mnav rv">
+        ${prev ? `<div class="mnav-btn" onclick="showModel('${prev.id}','${brand}')">
+          <span style="color:var(--muted)">←</span>
+          <div><div class="mnav-lbl">Précédent</div><div class="mnav-name" style="color:${ac}">${prev.name}</div></div>
+        </div>` : '<div></div>'}
+        ${next ? `<div class="mnav-btn right" onclick="showModel('${next.id}','${brand}')">
+          <div><div class="mnav-lbl">Suivant</div><div class="mnav-name" style="color:${ac}">${next.name}</div></div>
+          <span style="color:var(--muted)">→</span>
+        </div>` : '<div></div>'}
+      </div>
+    </div>
+
+    <div class="model-sticky">
+      <div class="stage" style="--ac:${ac}">
+        <div class="stage-bg"></div>
+        <div class="stage-corners"><span></span><span></span><span></span><span></span></div>
+        <div class="stage-lbl">${m.name}</div>
+        <div class="stage-scan" style="background:linear-gradient(90deg,transparent,rgba(${isBO?'255,106,40':'0,184,255'},.15),transparent)"></div>
+        <div class="plane-art">${svgPlane(brand, m.name)}</div>
+      </div>
+
+      <div style="background:var(--card2);border:1px solid var(--bdr);border-radius:10px;padding:20px;margin-bottom:16px;">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:.6rem;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:8px;"><span style="width:8px;height:1px;background:${ac};display:inline-block;"></span>Points clés</div>
+        ${[
+          [`✈ ${m.range}`, 'Portée maximale'],
+          [`👥 ${m.pax}`, 'Passagers typiques'],
+          [`🛫 ${m.ff}`, 'Premier vol'],
+          [`🏢 ${m.entry}`, 'Entrée en service'],
+          [`📋 ${m.orders}`, 'Commandes totales'],
+        ].map(([v,l])=>`
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.04);">
+            <span style="font-size:.85rem;color:var(--muted2);">${l}</span>
+            <span style="font-size:.9rem;color:var(--txt);font-weight:600;">${v}</span>
+          </div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+
+  goPage('model');
+  setTimeout(()=>{
+    document.querySelectorAll('.pff').forEach(b=>b.style.width=b.dataset.w+'%');
+    activateReveal();
+  }, 300);
+}
+
+/* ═══════════════════════════════════════════
+   COMPARE PAGE
+═══════════════════════════════════════════ */
+function renderCompare() {
+  // Table
+  document.getElementById('cmp-tbody').innerHTML = CMP_DATA.map(row => {
+    if (row.cat) return `<tr class="cat-row"><td colspan="3">${row.label}</td></tr>`;
+    return `<tr>
+      <td>${row.label}</td>
+      <td class="${row.wab?'win win-ab':''}">${row.wab?`<span class="w-badge wab">✓</span>`:''}${row.ab}</td>
+      <td class="${row.wbo?'win win-bo':''}">${row.wbo?`<span class="w-badge wbo">✓</span>`:''}${row.bo}</td>
+    </tr>`;
+  }).join('');
+
+  // Philosophy
+  document.getElementById('philo-grid').innerHTML = PHILO.map(p => `
+    <div class="philo-card pc-${p.brand} rv">
+      <div class="pc-name">${p.name}</div>
+      ${p.pts.map(pt => `
+        <div class="philo-pt">
+          <span class="pp-icon">${pt.icon}</span>
+          <div><div class="pp-title">${pt.t}</div><div class="pp-desc">${pt.d}</div></div>
+        </div>`).join('')}
+    </div>`).join('');
+
+  // Identify
+  document.getElementById('id-grid').innerHTML = ID_DATA.map(d => `
+    <div class="id-card i${d.brand} rv">
+      <div class="id-hd">✈ Reconnaître un ${d.brand.toUpperCase()==='AB'?'AIRBUS':'BOEING'}</div>
+      ${d.items.map(it => `
+        <div class="id-feat">
+          <div class="id-n">${it.n}</div>
+          <div><div class="id-ft">${it.t}</div><div class="id-fd">${it.d}</div></div>
+        </div>`).join('')}
+    </div>`).join('');
+
+  // History
+  document.getElementById('hist-tl').innerHTML = HISTORY.map(h => `
+    <div class="h-item rv">
+      <div class="h-dot ${h.b}"></div>
+      <div class="h-yr">${h.yr} — ${h.b==='ab'?'AIRBUS':'BOEING'}</div>
+      <div class="h-t">${h.t}</div>
+      <div class="h-d">${h.d}</div>
+    </div>`).join('');
+}
+
+/* ═══════════════════════════════════════════
+   RADAR CANVAS
+═══════════════════════════════════════════ */
+function drawRadar() {
+  const canvas = document.getElementById('radar-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height, cx = W/2, cy = H/2 - 15, R = Math.min(W,H)*.37;
+  const labels = ['Livraisons\n2024','Carnet\nCommandes','Efficacité\nÉnergie','Innovation\nTech','Confort\nPassagers','Portée\nMax','Capacité','Fiabilité\nRécente'];
+  const nA = labels.length;
+  const ab = [92, 88, 91, 84, 88, 96, 90, 90];
+  const bo = [70, 78, 82, 90, 88, 90, 82, 70];
+
+  ctx.clearRect(0, 0, W, H);
+  for (let r = 1; r <= 5; r++) {
+    ctx.beginPath();
+    for (let i = 0; i < nA; i++) {
+      const a = (Math.PI*2*i/nA) - Math.PI/2, x = cx + Math.cos(a)*R*r/5, y = cy + Math.sin(a)*R*r/5;
+      i === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    }
+    ctx.closePath(); ctx.strokeStyle = `rgba(0,128,200,${.04+r*.02})`; ctx.lineWidth = 1; ctx.stroke();
+  }
+  for (let i = 0; i < nA; i++) {
+    const a = (Math.PI*2*i/nA) - Math.PI/2;
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+Math.cos(a)*R, cy+Math.sin(a)*R);
+    ctx.strokeStyle = 'rgba(0,128,200,.1)'; ctx.lineWidth = 1; ctx.stroke();
+  }
+
+  function drawShape(data, c1, c2) {
+    ctx.beginPath();
+    data.forEach((v,i) => {
+      const a = (Math.PI*2*i/nA)-Math.PI/2, r = R*v/100;
+      i===0 ? ctx.moveTo(cx+Math.cos(a)*r, cy+Math.sin(a)*r) : ctx.lineTo(cx+Math.cos(a)*r, cy+Math.sin(a)*r);
+    });
+    ctx.closePath();
+    ctx.fillStyle = c1.replace('rgb(','rgba(').replace(')',`,.1)`); ctx.fill();
+    ctx.strokeStyle = c1; ctx.lineWidth = 2; ctx.shadowColor = c2; ctx.shadowBlur = 10; ctx.stroke(); ctx.shadowBlur = 0;
+    data.forEach((v,i) => {
+      const a = (Math.PI*2*i/nA)-Math.PI/2, r = R*v/100;
+      ctx.beginPath(); ctx.arc(cx+Math.cos(a)*r, cy+Math.sin(a)*r, 4, 0, Math.PI*2);
+      ctx.fillStyle = c1; ctx.shadowColor = c2; ctx.shadowBlur = 8; ctx.fill(); ctx.shadowBlur = 0;
+    });
+  }
+  drawShape(ab, 'rgb(0,184,255)', '#00b8ff');
+  drawShape(bo, 'rgb(255,106,40)', '#ff6a28');
+
+  labels.forEach((label, i) => {
+    const a = (Math.PI*2*i/nA)-Math.PI/2, lx = cx+Math.cos(a)*(R+44), ly = cy+Math.sin(a)*(R+44);
+    ctx.font = 'bold 10.5px Barlow,sans-serif'; ctx.fillStyle = '#4a7090'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    label.split('\n').forEach((line,li,arr) => ctx.fillText(line, lx, ly+(li-(arr.length-1)/2)*13));
+  });
+  ctx.textAlign = 'left'; ctx.font = 'bold 11px Orbitron,monospace';
+  ctx.fillStyle = '#00b8ff'; ctx.shadowColor='#00b8ff'; ctx.shadowBlur=6; ctx.fillRect(24,H-46,16,2); ctx.shadowBlur=0; ctx.fillText('AIRBUS',46,H-40);
+  ctx.fillStyle = '#ff6a28'; ctx.shadowColor='#ff6a28'; ctx.shadowBlur=6; ctx.fillRect(24,H-25,16,2); ctx.shadowBlur=0; ctx.fillText('BOEING',46,H-19);
+}
+
+/* ═══════════════════════════════════════════
+   PAGE NAVIGATION
+═══════════════════════════════════════════ */
+let currentPage = 'home';
+let pageHistory = [];
+
+const pageLabels = {
+  home:'Accueil', airbus:'Airbus', boeing:'Boeing',
+  compare:'Comparaison', model:'Modèle'
+};
+
+function updateBackBtn() {
+  const btn = document.getElementById('back-btn');
+  const lbl = document.getElementById('back-label');
+  if (pageHistory.length > 0) {
+    btn.classList.add('visible');
+    lbl.textContent = pageLabels[pageHistory[pageHistory.length-1]] || 'Retour';
+    // tint arrow color per destination
+    const dest = pageHistory[pageHistory.length-1];
+    const arrow = btn.querySelector('.back-arrow');
+    if (dest === 'boeing') {
+      arrow.style.background = 'rgba(255,106,40,.1)';
+      arrow.style.borderColor = 'rgba(255,106,40,.2)';
+    } else if (dest === 'compare') {
+      arrow.style.background = 'rgba(240,200,96,.1)';
+      arrow.style.borderColor = 'rgba(240,200,96,.2)';
+    } else {
+      arrow.style.background = 'rgba(0,184,255,.1)';
+      arrow.style.borderColor = 'rgba(0,184,255,.2)';
+    }
+  } else {
+    btn.classList.remove('visible');
+  }
+}
+
+function goBack() {
+  if (pageHistory.length === 0) return;
+  const prev = pageHistory.pop();
+  _navigateTo(prev);
+  updateBackBtn();
+}
+
+function _navigateTo(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('p-'+name).classList.add('active');
+  const tabMap = {home:'home-tab',airbus:'ab-tab',boeing:'bo-tab',compare:'cmp-tab',model:'ab-tab'};
+  document.querySelector('.'+tabMap[name]).classList.add('active');
+  currentPage = name;
+  document.getElementById('p-'+name).scrollTop = 0;
+  setTimeout(activateReveal, 200);
+  if (name === 'compare') setTimeout(drawRadar, 400);
+  const lbl = document.getElementById('tick-lbl');
+  if (name === 'airbus' || name === 'model') lbl.style.color = 'var(--ab2)';
+  else if (name === 'boeing') lbl.style.color = 'var(--bo2)';
+  else if (name === 'compare') lbl.style.color = 'var(--gold2)';
+  else lbl.style.color = 'var(--ab2)';
+}
+
+function goPage(name) {
+  if (name !== currentPage) pageHistory.push(currentPage);
+  _navigateTo(name);
+  updateBackBtn();
+}
+
+/* ═══════════════════════════════════════════
+   REVEAL OBSERVER
+═══════════════════════════════════════════ */
+const revObs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('vis'); });
+}, { threshold: 0.07 });
+
+function activateReveal() {
+  document.querySelectorAll('.rv:not(.vis), .rv2:not(.vis)').forEach((el,i) => {
+    el.style.transitionDelay = (i % 5 * .07) + 's';
+    revObs.observe(el);
+  });
+}
+
+/* ═══════════════════════════════════════════
+   CURSOR
+═══════════════════════════════════════════ */
+const cur = document.getElementById('cur'), cur2 = document.getElementById('cur2');
+let mx=0, my=0, rx=0, ry=0;
+document.addEventListener('mousemove', e => { mx=e.clientX; my=e.clientY; cur.style.left=mx+'px'; cur.style.top=my+'px'; });
+(function af(){ rx+=(mx-rx)*.11; ry+=(my-ry)*.11; cur2.style.left=rx+'px'; cur2.style.top=ry+'px'; requestAnimationFrame(af); })();
+
+/* ═══════════════════════════════════════════
+   PARTICLES BG
+═══════════════════════════════════════════ */
+(function(){
+  const c = document.getElementById('bg-canvas'), ctx = c.getContext('2d');
+  let W, H, pts = [];
+  function resize(){ W=c.width=innerWidth; H=c.height=innerHeight; }
+  resize(); addEventListener('resize', resize);
+  for (let i=0; i<55; i++) pts.push({
+    x: Math.random()*1e4, y: Math.random()*1e4,
+    vx: (Math.random()-.5)*.18, vy: (Math.random()-.5)*.18,
+    r: Math.random()*1.1+.2, h: Math.random()>.5?'0,128,200':'212,72,24'
+  });
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    pts.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<0)p.x=W; if(p.x>W)p.x=0; if(p.y<0)p.y=H; if(p.y>H)p.y=0;
+      ctx.beginPath(); ctx.arc(p.x%W,p.y%H,p.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(${p.h},.28)`; ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ═══════════════════════════════════════════
+   COUNTER ANIMATION
+═══════════════════════════════════════════ */
+function runCounters(){
+  document.querySelectorAll('[data-cnt]').forEach(el => {
+    const target = parseInt(el.dataset.cnt), step = target/70;
+    let cur = 0;
+    const t = setInterval(()=>{
+      cur = Math.min(cur+step, target);
+      el.textContent = Math.floor(cur).toLocaleString('fr-FR');
+      if(cur>=target) clearInterval(t);
+    }, 22);
+  });
+}
+
+/* ═══════════════════════════════════════════
+   TICKER
+═══════════════════════════════════════════ */
+(function(){
+  const t = document.getElementById('ticker-track');
+  let html = '';
+  for (let i=0; i<2; i++) TICKERS.forEach(([k,v]) =>
+    html += `<span class="ti"><b>${k}</b> — ${v}</span><span class="ti-sep"> ◆ </span>`);
+  t.innerHTML = html;
+})();
+
+/* ═══════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════ */
+renderFleet(AB_DATA, document.getElementById('ab-fleet'), false);
+renderFleet(BO_DATA, document.getElementById('bo-fleet'), true);
+renderCompare();
+setTimeout(()=>{ runCounters(); activateReveal(); }, 200);
+</script>
+</body>
+</html>
